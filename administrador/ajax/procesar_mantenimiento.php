@@ -21,6 +21,8 @@ $id_admin_actual = $_SESSION['id_documento'] ?? 'sistema';
 $stmt_session_var = $conexion->prepare("SET @current_admin_id = ?");
 $stmt_session_var->execute([$id_admin_actual]);
 
+// antes del switch, inicializar variable de productos para garantizar que siempre exista en la respuesta
+$productos = [];
 
 // Determina la operación a realizar basándose en el parámetro 'accion' enviado por AJAX.
 // Usa el operador de fusión de null (??) para evitar errores si el parámetro no se envía.
@@ -51,8 +53,13 @@ switch ($accion) {
                 throw new Exception('Debe agregar al menos un trabajo realizado.');
             }
 
+            // Decodificar productos si vienen por FormData (campo 'productos')
+            $productos_json = $_POST['productos'] ?? '[]';
+            $decoded_productos = json_decode($productos_json, true);
+            if (is_array($decoded_productos)) $productos = $decoded_productos;
+
             if ($accion === 'agregar') {
-                 // Si es un nuevo registro, se prepara un INSERT en la tabla principal 'mantenimientos'.
+                // Si es un nuevo registro, se prepara un INSERT en la tabla principal 'mantenimientos'.
                 $stmt = $conexion->prepare("INSERT INTO mantenimientos (fecha_realizo, kilometraje, total, observaciones_entrada, observaciones_salida, id_placa) VALUES (:fecha, :km, :total, :obs_in, :obs_out, :placa)");
                 $stmt->execute([
                     ':fecha' => $_POST['fecha_realizo'],
@@ -64,7 +71,7 @@ switch ($accion) {
                 ]);
                 // Se recupera el ID auto-generado del mantenimiento que acabamos de crear.
                 $id_mantenimiento = $conexion->lastInsertId();
-            } else {// Si la acción es 'actualizar'
+            } else { // Si la acción es 'actualizar'
                 // Se prepara un UPDATE en la tabla principal.
                 $id_mantenimiento = intval($_POST['id_mantenimientos']);
                 $stmt = $conexion->prepare("UPDATE mantenimientos SET fecha_realizo=:fecha, kilometraje=:km, total=:total, observaciones_entrada=:obs_in, observaciones_salida=:obs_out, id_placa=:placa WHERE id_mantenimientos=:id");
@@ -84,7 +91,7 @@ switch ($accion) {
                 $stmt_delete->execute([':id' => $id_mantenimiento]);
             }
 
-             // Si el ID es 0, significa que la operación anterior falló. Lanzamos una excepción para activar el rollback.
+            // Si el ID es 0, significa que la operación anterior falló. Lanzamos una excepción para activar el rollback.
             if ($id_mantenimiento == 0) throw new Exception('No se pudo procesar el registro de mantenimiento.');
 
 
@@ -104,18 +111,18 @@ switch ($accion) {
             // se confirman permanentemente los cambios en la base de datos.
             $conexion->commit();
             $message = $accion === 'agregar' ? 'registrado' : 'actualizado';
-            echo json_encode(['status' => 'success', 'message' => "Mantenimiento $message con éxito."]);
-
+            // Incluir siempre 'productos' en la respuesta
+            echo json_encode(['status' => 'success', 'message' => "Mantenimiento $message con éxito.", 'productos' => $productos]);
         } catch (Exception $e) {
             // Si cualquier consulta dentro del bloque 'try' falla, se revierte toda la transacción.
             // Ningún cambio se guardará en la base de datos. 
-            $conexion->rollBack(); 
-             // Se devuelve un mensaje de error claro al frontend.
-            echo json_encode(['status' => 'error', 'message' => 'Error al procesar: ' . $e->getMessage()]); 
+            $conexion->rollBack();
+            // Se devuelve un mensaje de error claro al frontend.
+            echo json_encode(['status' => 'error', 'message' => 'Error al procesar: ' . $e->getMessage(), 'productos' => $productos]);
         }
         break;
 
-         /**
+    /**
      * --- Caso para Obtener un Mantenimiento Completo ---
      * Utilizado al abrir el modal de "Editar". Devuelve los datos principales del mantenimiento
      * y un array con todos sus detalles para poder poblar el formulario.
@@ -133,18 +140,18 @@ switch ($accion) {
         ");
         $stmt_main->execute([':id' => $id]);
         $mantenimiento = $stmt_main->fetch(PDO::FETCH_ASSOC);
-        
+
         $stmt_details = $conexion->prepare("SELECT dm.cantidad, dm.id_tipo_trabajo as id_tipo, tt.detalle, tt.precio_unitario FROM detalle_mantenimientos dm JOIN tipo_trabajo tt ON dm.id_tipo_trabajo = tt.id_tipo WHERE dm.id_mantenimiento = :id");
         $stmt_details->execute([':id' => $id]);
         $detalles = $stmt_details->fetchAll(PDO::FETCH_ASSOC);
 
         echo json_encode(['main' => $mantenimiento, 'details' => $detalles]);
         break;
-        
-         /**
-         * --- Caso para Obtener SOLO los Detalles ---
-         * Utilizado por el modal "Ver Detalles" para mostrar la lista de trabajos realizados.
-         */
+
+    /**
+     * --- Caso para Obtener SOLO los Detalles ---
+     * Utilizado por el modal "Ver Detalles" para mostrar la lista de trabajos realizados.
+     */
     case 'obtener_detalles':
         $id = $_GET['id'] ?? 0;
         $stmt = $conexion->prepare("SELECT dm.cantidad, dm.subtotal, tt.detalle FROM detalle_mantenimientos dm JOIN tipo_trabajo tt ON dm.id_tipo_trabajo = tt.id_tipo WHERE dm.id_mantenimiento = :id");
@@ -153,13 +160,13 @@ switch ($accion) {
         echo json_encode($detalles);
         break;
 
-        /**
-         * --- Caso para el Buscador Dinámico de Motos ---
-         * Busca en la tabla 'motos' por placa o por nombre de cliente.
-         * Utiliza JOINs para devolver también el nombre del cliente y el cilindraje de la moto,
-         * datos necesarios para el frontend.
-         */
-   case 'buscar_motos':
+    /**
+     * --- Caso para el Buscador Dinámico de Motos ---
+     * Busca en la tabla 'motos' por placa o por nombre de cliente.
+     * Utiliza JOINs para devolver también el nombre del cliente y el cilindraje de la moto,
+     * datos necesarios para el frontend.
+     */
+    case 'buscar_motos':
         $term = $_GET['term'] ?? '';
         $stmt = $conexion->prepare("
             SELECT mo.id_placa, cli.nombre, ci.cilindraje 
@@ -174,7 +181,7 @@ switch ($accion) {
         echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
         break;
 
-   /**
+    /**
      * --- Caso para el Buscador Dinámico de Trabajos (con filtro de CC) ---
      * Busca en 'tipo_trabajo' por el nombre del trabajo ('detalle').
      * Si el frontend envía el cilindraje de la moto seleccionada, la consulta
@@ -184,12 +191,12 @@ switch ($accion) {
     case 'buscar_trabajos':
         $term = $_GET['term'] ?? '';
         $cilindraje_moto = intval($_GET['cilindraje'] ?? 0); // Recibimos el CC de la moto
-        
+
         $sql = "SELECT id_tipo, detalle, cc_inicial, cc_final, precio_unitario 
                 FROM tipo_trabajo 
                 WHERE detalle LIKE :term";
         $params = [':term' => "%" . $term . "%"];
-        
+
         // Si se proporcionó un cilindraje, añadimos el filtro
         if ($cilindraje_moto > 0) {
             $sql .= " AND :cilindraje_moto BETWEEN cc_inicial AND cc_final";
@@ -198,16 +205,16 @@ switch ($accion) {
         $sql .= " LIMIT 10";
 
         $stmt = $conexion->prepare($sql);
-        $stmt->execute($params); 
+        $stmt->execute($params);
         echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
         break;
 
 
-         /**
-         * --- Caso para Eliminar un Mantenimiento y sus Detalles ---
-         * Utiliza una transacción para asegurar que se borren los registros de ambas tablas
-         * ('mantenimientos' y 'detalle_mantenimientos') de forma atómica.
-         */
+    /**
+     * --- Caso para Eliminar un Mantenimiento y sus Detalles ---
+     * Utiliza una transacción para asegurar que se borren los registros de ambas tablas
+     * ('mantenimientos' y 'detalle_mantenimientos') de forma atómica.
+     */
     case 'eliminar':
         $conexion->beginTransaction();
         try {
@@ -231,9 +238,168 @@ switch ($accion) {
             echo json_encode(['status' => 'error', 'message' => 'Error al eliminar: ' . $e->getMessage()]);
         }
         break;
-    
+
+    /**
+     * --- BÚSQUEDA DE PRODUCTOS PARA AUTOCOMPLETE (USADO POR mantenimientos.js) ---
+     * Método: GET
+     * Parámetro: termino
+     * Respuesta: JSON array de productos {id_producto,nombre,ean13,precio_venta_cop,en_stock}
+     */
+    case 'buscar_productos':
+        $termino = $_GET['termino'] ?? '';
+        $termino_like = '%' . $termino . '%';
+
+        $stmt = $conexion->prepare("
+            SELECT id_producto, nombre, ean13, precio_venta_cop, en_stock
+            FROM productos
+            WHERE nombre LIKE :term OR ean13 LIKE :term_ean
+            ORDER BY nombre ASC
+            LIMIT 15
+        ");
+        $stmt->execute([
+            ':term' => $termino_like,
+            ':term_ean' => $termino . '%'
+        ]);
+        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+        break;
+
+    /**
+     * --- GUARDAR MANTENIMIENTO CON TRABAJOS Y PRODUCTOS (usa ventas/venta_items para los productos) ---
+     * Método: POST (body JSON cuando viene desde mantenimientos.js)
+     * JSON esperado:
+     * {
+     *   id_placa, fecha_realizo, kilometraje, total, observaciones_entrada, observaciones_salida,
+     *   trabajos: [{id_tipo, cantidad, subtotal}, ...],
+     *   productos: [{id_producto, cantidad, precio_unitario, subtotal}, ...]
+     * }
+     */
+    case 'guardar_mantenimiento':
+        // Leer body JSON (compatible con application/json)
+        $raw = file_get_contents('php://input');
+        $data = json_decode($raw, true) ?: $_POST;
+
+        // Asegurar array de productos desde payload JSON o fallback
+        $productos = $data['productos'] ?? $productos;
+
+        try {
+            // Validaciones mínimas
+            if (empty($data['id_placa']) || empty($data['fecha_realizo']) || !isset($data['kilometraje'])) {
+                throw new Exception('Faltan datos generales (placa, fecha, kilometraje).');
+            }
+
+            $trabajos = $data['trabajos'] ?? [];
+            $productos = $data['productos'] ?? [];
+
+
+            $conexion->beginTransaction();
+
+            // Insertar mantenimiento
+            $stmtIns = $conexion->prepare("INSERT INTO mantenimientos (fecha_realizo, kilometraje, total, observaciones_entrada, observaciones_salida, id_placa) VALUES (:fecha, :km, :total, :obs_in, :obs_out, :placa)");
+            $stmtIns->execute([
+                ':fecha' => $data['fecha_realizo'],
+                ':km' => $data['kilometraje'],
+                ':total' => $data['total'] ?? 0,
+                ':obs_in' => $data['observaciones_entrada'] ?? null,
+                ':obs_out' => $data['observaciones_salida'] ?? null,
+                ':placa' => $data['id_placa']
+            ]);
+
+            $id_mantenimiento = $conexion->lastInsertId();
+            if (!$id_mantenimiento) throw new Exception('No se pudo crear el mantenimiento.');
+
+            // Insertar detalles (trabajos)
+            if (!empty($trabajos)) {
+                $stmtDet = $conexion->prepare("INSERT INTO detalle_mantenimientos (id_tipo_trabajo, cantidad, subtotal, id_mantenimiento) VALUES (:id_tipo, :cant, :subtotal, :id_mant)");
+                foreach ($trabajos as $t) {
+                    $stmtDet->execute([
+                        ':id_tipo' => $t['id_tipo'],
+                        ':cant' => $t['cantidad'],
+                        ':subtotal' => $t['subtotal'],
+                        ':id_mant' => $id_mantenimiento
+                    ]);
+                }
+            }
+
+            // Si hay productos, crear una venta vinculada y los items
+            if (!empty($productos)) {
+                // Calcular total productos (si no viene)
+                $total_productos = 0;
+                foreach ($productos as $p) $total_productos += floatval($p['subtotal'] ?? ($p['cantidad'] * $p['precio_unitario']));
+
+                // Generar código de venta único
+                $codigo_venta = 'V-' . date('YmdHis') . '-' . substr(uniqid(), -5);
+
+                // --- OBTENER DOCUMENTO DEL CLIENTE A PARTIR DE LA PLACA ---
+                $stmtCliente = $conexion->prepare("SELECT id_documento_cli FROM motos WHERE id_placa = :placa LIMIT 1");
+                $stmtCliente->execute([':placa' => $data['id_placa']]);
+                $cliente_row = $stmtCliente->fetch(PDO::FETCH_ASSOC);
+                if ($cliente_row === false || empty($cliente_row['id_documento_cli'])) {
+                    throw new Exception('No se encontró el cliente asociado a la placa proporcionada.');
+                }
+                $id_documento_cli = $cliente_row['id_documento_cli'];
+
+                // Insertar venta vinculada al mantenimiento (ahora con id_documento_cli)
+                $stmtVenta = $conexion->prepare("INSERT INTO ventas (codigo_venta, id_mantenimiento, fecha_venta, total, id_admin, id_documento_cli) VALUES (:codigo, :id_mant, NOW(), :total, :id_admin, :id_documento_cli)");
+                $id_admin_session = $_SESSION['id_documento'] ?? null;
+                $stmtVenta->execute([
+                    ':codigo' => $codigo_venta,
+                    ':id_mant' => $id_mantenimiento,
+                    ':total' => $total_productos,
+                    ':id_admin' => $id_admin_session,
+                    ':id_documento_cli' => $id_documento_cli
+                ]);
+                $id_venta = $conexion->lastInsertId();
+                if (!$id_venta) throw new Exception('No se pudo crear la venta asociada a los productos.');
+
+                // Preparar statements para items y control de stock
+                $stmtItem = $conexion->prepare("INSERT INTO venta_items (id_venta, id_producto, cantidad, precio_unitario, subtotal) VALUES (:id_venta, :id_producto, :cantidad, :precio_unitario, :subtotal)");
+                $stmtStock = $conexion->prepare("SELECT en_stock FROM productos WHERE id_producto = :id_producto FOR UPDATE");
+                $stmtUpdateStock = $conexion->prepare("UPDATE productos SET en_stock = en_stock - :cantidad WHERE id_producto = :id_producto");
+
+                // Por cada producto validar stock, insertar item y descontar stock
+                foreach ($productos as $p) {
+                    $id_prod = intval($p['id_producto']);
+                    $cant = intval($p['cantidad']);
+                    $precio_unit = floatval($p['precio_unitario']);
+                    $subtotal = floatval($p['subtotal'] ?? ($cant * $precio_unit));
+
+                    // Lock y verificar stock
+                    $stmtStock->execute([':id_producto' => $id_prod]);
+                    $row = $stmtStock->fetch(PDO::FETCH_ASSOC);
+                    if ($row === false) throw new Exception("Producto ID {$id_prod} no existe.");
+                    $stock_actual = intval($row['en_stock']);
+                    if ($stock_actual < $cant) {
+                        throw new Exception("Stock insuficiente para el producto ID {$id_prod}. Disponible: {$stock_actual}, requerido: {$cant}.");
+                    }
+
+                    // Insertar item de venta
+                    $stmtItem->execute([
+                        ':id_venta' => $id_venta,
+                        ':id_producto' => $id_prod,
+                        ':cantidad' => $cant,
+                        ':precio_unitario' => $precio_unit,
+                        ':subtotal' => $subtotal
+                    ]);
+
+                    // Actualizar stock
+                    $stmtUpdateStock->execute([
+                        ':cantidad' => $cant,
+                        ':id_producto' => $id_prod
+                    ]);
+                }
+            }
+
+            // Confirmar todo
+            $conexion->commit();
+
+            echo json_encode(['success' => true, 'message' => 'Mantenimiento y productos guardados correctamente', 'id_mantenimiento' => $id_mantenimiento]);
+        } catch (Exception $e) {
+            if ($conexion->inTransaction()) $conexion->rollBack();
+            throw new Error("Error al procesar el mantenimiento. Por favor intentar de nuevo");
+        }
+        break;
+
     default:
-        echo json_encode(['status' => 'error', 'message' => 'Acción no válida.']);
+        echo json_encode(['status' => 'error', 'message' => 'Acción no válida.', 'productos' => $productos]);
         break;
 }
-?>
