@@ -54,11 +54,11 @@ $config_reportes = [
         'group_by' => " GROUP BY m.id_mantenimientos",
         'encabezados' => ['ID', 'Placa', 'Cliente', 'Fecha', 'Kilometraje', 'Trabajos Realizados', 'Total'],
         'columnas' => ['id_mantenimientos', 'id_placa', 'cliente', 'fecha_realizo', 'kilometraje', 'detalles_trabajos', 'total'],
-        'filtro_fecha_fijo' => 'm.fecha_realizo', 
+        'filtro_fecha_fijo' => 'm.fecha_realizo',
         'pdf_widths' => [12, 25, 50, 35, 25, 100, 30]
     ],
 
-   'mantenimientos' => [
+    'mantenimientos' => [
         'titulo' => 'Reporte de Mantenimientos',
         'sql' => "
             SELECT 
@@ -94,9 +94,9 @@ $config_reportes = [
         'filtro_texto' => ['nombre', 'id_documento_cli'],
         'pdf_widths' => [30, 30, 30, 60, 80, 30] // Anchos para 6 columnas
     ],
-   'motos' => [
+    'motos' => [
         'titulo' => 'Reporte de Motos',
-                    'sql' => "SELECT 
+        'sql' => "SELECT 
                 mo.id_placa,
                 c.nombre AS cliente,
                 CONCAT(ma.marcas, ' ', rm.referencia_marca) AS referencia,
@@ -135,12 +135,12 @@ $config_reportes = [
     ],
 
     'cilindrajes' => [
-    'titulo' => 'Reporte de Cilindrajes',
-    'sql' => "SELECT id_cc, cilindraje FROM cilindraje",
-    'encabezados' => ['ID', 'Cilindraje'],
-    'columnas' => ['id_cc', 'cilindraje'],
-    'filtro_rango' => 'cilindraje', 
-    'pdf_widths' => [20, 80]
+        'titulo' => 'Reporte de Cilindrajes',
+        'sql' => "SELECT id_cc, cilindraje FROM cilindraje",
+        'encabezados' => ['ID', 'Cilindraje'],
+        'columnas' => ['id_cc', 'cilindraje'],
+        'filtro_rango' => 'cilindraje',
+        'pdf_widths' => [20, 80]
     ],
 
     'modelos' => [
@@ -148,7 +148,7 @@ $config_reportes = [
         'sql' => "SELECT id_modelo, anio FROM modelos",
         'encabezados' => ['ID', 'Año'],
         'columnas' => ['id_modelo', 'anio'],
-        'filtro_rango' => 'anio', 
+        'filtro_rango' => 'anio',
         'pdf_widths' => [20, 80]
     ],
 
@@ -169,11 +169,11 @@ $config_reportes = [
         'filtro_texto' => ['detalle'],
         'pdf_widths' => [40, 80, 40, 40, 40] // Anchos para 5 columnas
     ],
-   
+
 ];
 
-if (!isset($config_reportes[$tipo_reporte])) { 
-    die("Tipo de reporte no válido."); 
+if (!isset($config_reportes[$tipo_reporte])) {
+    die("Tipo de reporte no válido.");
 }
 $config = $config_reportes[$tipo_reporte];
 $sql = $config['sql'];
@@ -230,7 +230,7 @@ if (isset($config['order_by'])) {
 
 
 $stmt = $conexion->prepare($sql);
-$stmt->execute($params); 
+$stmt->execute($params);
 $datos = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $stmt->execute($params);
@@ -252,7 +252,7 @@ if (empty($datos)) {
     exit;
 }
 
-$logoPath = realpath(__DIR__ . '/../../img/logo.jpg'); 
+$logoPath = realpath(__DIR__ . '/../../img/logo.jpg');
 
 if ($formato === 'excel') {
     $spreadsheet = new Spreadsheet();
@@ -281,7 +281,7 @@ if ($formato === 'excel') {
     $sheet->mergeCells('B3:' . $lastColumn . '3');
     $sheet->setCellValue('B3', 'Generado el ' . date('d/m/Y H:i:s'));
     $sheet->getStyle('B3')->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
-    
+
     //  Encabezados de la tabla
     $headerRow = 6;
     $sheet->fromArray($config['encabezados'], NULL, 'A' . $headerRow);
@@ -291,7 +291,7 @@ if ($formato === 'excel') {
         'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER]
     ];
     $sheet->getStyle('A' . $headerRow . ':' . $lastColumn . $headerRow)->applyFromArray($headerStyle);
-    
+
     //  Preparar y llenar datos
     $datos_para_excel = [];
     foreach ($datos as $fila_dato) {
@@ -305,7 +305,7 @@ if ($formato === 'excel') {
         $datos_para_excel[] = $fila_ordenada;
     }
     $sheet->fromArray($datos_para_excel, NULL, 'A' . ($headerRow + 1));
-    
+
     //  Añadir fila de totales si es un reporte de mantenimientos
     if ($tipo_reporte === 'mantenimientos') {
         $total_mantenimientos = array_sum(array_column($datos, 'total'));
@@ -317,21 +317,21 @@ if ($formato === 'excel') {
         $sheet->setCellValue($lastColumn . $ultima_fila, $total_mantenimientos);
         $sheet->getStyle($lastColumn . $ultima_fila)->getNumberFormat()->setFormatCode('"$"#,##0.00');
     }
-    
+
     //  Autoajustar ancho de columnas
-    foreach(range('A', $lastColumn) as $columnID) {
+    foreach (range('A', $lastColumn) as $columnID) {
         $sheet->getColumnDimension($columnID)->setAutoSize(true);
     }
 
     ob_end_clean();
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    header('Content-Disposition: attachment;filename="reporte_'.$tipo_reporte.'_'.date('Y-m-d').'.xlsx"');
+    header('Content-Disposition: attachment;filename="reporte_' . $tipo_reporte . '_' . date('Y-m-d') . '.xlsx"');
     $writer = new Xlsx($spreadsheet);
     $writer->save('php://output');
     exit;
-
 } else { // pdf
-      class PDF extends FPDF {
+    class PDF extends FPDF
+    {
         public $titulo;
         public $subtitulo;
         public $encabezados;
@@ -339,7 +339,8 @@ if ($formato === 'excel') {
         public $logoPath;
 
         // Encabezado de página
-        function Header() {
+        function Header()
+        {
             // Logo (solo si la ruta es válida)
             if ($this->logoPath && file_exists($this->logoPath)) {
                 // Obtenemos la extensión del archivo para pasarla a Image()
@@ -351,37 +352,96 @@ if ($formato === 'excel') {
             $this->SetFont('Arial', 'B', 15);
             $this->Cell(80); // Mover a la derecha para dejar espacio al logo
             $this->Cell(110, 10, utf8_decode($this->titulo), 0, 1, 'C');
-            
+
             // Subtítulo (fecha de generación)
             $this->SetFont('Arial', 'I', 10);
             $this->Cell(80);
             $this->Cell(110, 10, 'Generado el ' . date('d/m/Y H:i:s'), 0, 1, 'C');
             $this->Ln(10); // Salto de línea
-            
+
             // Encabezados de tabla
             $this->SetFont('Arial', 'B', 9);
             $this->SetFillColor(230, 230, 230);
             $this->SetTextColor(0);
             $this->SetDrawColor(128, 128, 128);
-            foreach($this->encabezados as $i => $header) {
+            foreach ($this->encabezados as $i => $header) {
                 $this->Cell($this->widths[$i], 7, utf8_decode($header), 1, 0, 'C', true);
             }
             $this->Ln();
         }
 
         // Pie de página
-        function Footer() {
+        function Footer()
+        {
             $this->SetY(-15);
             $this->SetFont('Arial', 'I', 8);
             $this->Cell(0, 10, 'Pagina ' . $this->PageNo() . '/{nb}', 0, 0, 'C');
         }
-        function RowWithWrap($data) { $nb=0; for($i=0;$i<count($data);$i++){$nb=max($nb,$this->NbLines($this->widths[$i],$data[$i]));} $h=5*$nb; $this->CheckPageBreak($h); for($i=0;$i<count($data);$i++){$w=$this->widths[$i];$x=$this->GetX();$y=$this->GetY();$this->Rect($x,$y,$w,$h);$this->MultiCell($w,5,utf8_decode($data[$i]),0,'L');$this->SetXY($x+$w,$y);} $this->Ln($h); }
-        function CheckPageBreak($h){if($this->GetY()+$h>$this->PageBreakTrigger){$this->AddPage($this->CurOrientation);}}
-        function NbLines($w,$txt){$cw=&$this->CurrentFont['cw'];if($w==0)$w=$this->w-$this->rMargin-$this->x;$wmax=($w-2*$this->cMargin)*1000/$this->FontSize;$s=str_replace("\r",'',$txt);$nb=strlen($s);if($nb>0 and $s[$nb-1]=="\n")$nb--;$sep=-1;$i=0;$j=0;$l=0;$nl=1;while($i<$nb){$c=$s[$i];if($c=="\n"){$i++;$sep=-1;$j=$i;$l=0;$nl++;continue;}if($c==' ')$sep=$i;$l+=$cw[$c];if($l>$wmax){if($sep==-1){if($i==$j)$i++;}else $i=$sep+1;$sep=-1;$j=$i;$l=0;$nl++;}else $i++;}return $nl;}
+        function RowWithWrap($data)
+        {
+            $nb = 0;
+            for ($i = 0; $i < count($data); $i++) {
+                $nb = max($nb, $this->NbLines($this->widths[$i], $data[$i]));
+            }
+            $h = 5 * $nb;
+            $this->CheckPageBreak($h);
+            for ($i = 0; $i < count($data); $i++) {
+                $w = $this->widths[$i];
+                $x = $this->GetX();
+                $y = $this->GetY();
+                $this->Rect($x, $y, $w, $h);
+                $this->MultiCell($w, 5, utf8_decode($data[$i]), 0, 'L');
+                $this->SetXY($x + $w, $y);
+            }
+            $this->Ln($h);
+        }
+        function CheckPageBreak($h)
+        {
+            if ($this->GetY() + $h > $this->PageBreakTrigger) {
+                $this->AddPage($this->CurOrientation);
+            }
+        }
+        function NbLines($w, $txt)
+        {
+            $cw = &$this->CurrentFont['cw'];
+            if ($w == 0) $w = $this->w - $this->rMargin - $this->x;
+            $wmax = ($w - 2 * $this->cMargin) * 1000 / $this->FontSize;
+            $s = str_replace("\r", '', $txt);
+            $nb = strlen($s);
+            if ($nb > 0 and $s[$nb - 1] == "\n") $nb--;
+            $sep = -1;
+            $i = 0;
+            $j = 0;
+            $l = 0;
+            $nl = 1;
+            while ($i < $nb) {
+                $c = $s[$i];
+                if ($c == "\n") {
+                    $i++;
+                    $sep = -1;
+                    $j = $i;
+                    $l = 0;
+                    $nl++;
+                    continue;
+                }
+                if ($c == ' ') $sep = $i;
+                $l += $cw[$c];
+                if ($l > $wmax) {
+                    if ($sep == -1) {
+                        if ($i == $j) $i++;
+                    } else $i = $sep + 1;
+                    $sep = -1;
+                    $j = $i;
+                    $l = 0;
+                    $nl++;
+                } else $i++;
+            }
+            return $nl;
+        }
     }
 
     $pdf = new PDF('L', 'mm', 'A4');
-    $pdf->logoPath = $logoPath; 
+    $pdf->logoPath = $logoPath;
     $pdf->titulo = $titulo_completo;
     $pdf->encabezados = $config['encabezados'];
     $pdf->widths = $config['pdf_widths'];
@@ -391,7 +451,7 @@ if ($formato === 'excel') {
 
     foreach ($datos as $fila_dato) {
         $fila_para_pdf = [];
-        foreach($config['columnas'] as $col) {
+        foreach ($config['columnas'] as $col) {
             // Formatear columnas especiales
             $valor = $fila_dato[$col] ?? '';
             if ($col === 'total') $valor = '$ ' . number_format($valor, 2, ',', '.');
@@ -410,8 +470,8 @@ if ($formato === 'excel') {
         $pdf->Cell($ancho_total_sin_ultima, 8, 'Total Ingresos:', 1, 0, 'R');
         $pdf->Cell(end($pdf->widths), 8, '$ ' . number_format($total_mantenimientos, 2, ',', '.'), 1, 1, 'R');
     }
-    
+
     ob_end_clean();
-    $pdf->Output('D', 'reporte_'.$tipo_reporte.'_'.date('Y-m-d').'.pdf');
+    $pdf->Output('D', 'reporte_' . $tipo_reporte . '_' . date('Y-m-d') . '.pdf');
     exit;
 }

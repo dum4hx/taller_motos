@@ -231,66 +231,107 @@
 
     <?php include 'scripts.php'; ?>
     <script>
-        // Handler para reportes de VENTAS con validaciones idénticas a mantenimientos
         (function($) {
             $(document).ready(function() {
 
-                // Al abrir el modal, poner las fechas de hoy por defecto
+                // Reutilizable: validar fechas del modal
+                function validarFechas(inicio, fin) {
+                    const hoy = new Date().toISOString().split('T')[0];
+                    if (!inicio || !fin) {
+                        Swal.fire('Error', 'Debes seleccionar ambas fechas, "Inicio" y "Fin".', 'warning');
+                        return false;
+                    }
+                    if (inicio > hoy || fin > hoy) {
+                        Swal.fire('Error', 'Las fechas no pueden ser futuras al día de hoy.', 'warning');
+                        return false;
+                    }
+                    if (fin < inicio) {
+                        Swal.fire('Error', 'La "Fecha Fin" no puede ser anterior a la "Fecha Inicio".', 'warning');
+                        return false;
+                    }
+                    return true;
+                }
+
+                // Reutilizable: comprueba existencia de registros llamando a generar_reporte.php (formato=json)
+                function existeRegistros(tipo, inicio, fin) {
+                    const url = `reportes/generar_reporte.php?tipo=${encodeURIComponent(tipo)}&formato=json&inicio=${encodeURIComponent(inicio)}&fin=${encodeURIComponent(fin)}`;
+                    return $.getJSON(url).then(function(resp) {
+                        // Respuesta esperada: { status: 'success', data: [...] } o { status: 'error', message: '...' }
+                        if (resp && resp.status === 'success' && Array.isArray(resp.data) && resp.data.length > 0) {
+                            return true;
+                        }
+                        return false;
+                    }).catch(function() {
+                        // En caso de error de conexión asumimos que hay datos (para no bloquear la exportación por falsos positivos)
+                        return true;
+                    });
+                }
+
+                // Función principal: valida, comprueba y exporta
+                async function checkAndExport(tipoReporte, exportBaseUrl, inicioSelector, finSelector, formato) {
+                    const inicio = $(inicioSelector).val();
+                    const fin = $(finSelector).val();
+                    if (!validarFechas(inicio, fin)) return;
+
+                    const $btn = (formato === 'excel') ? ($('#btnGenerarExcel, #btnGenerarVentasExcel').filter(function() {
+                        return $(this).is(':visible');
+                    })) : ($('#btnGenerarPdf, #btnGenerarVentasPdf').filter(function() {
+                        return $(this).is(':visible');
+                    }));
+
+                    $btn.prop('disabled', true).data('orig-text', $btn.html()).html('<i class="fas fa-spinner fa-spin"></i> Procesando...');
+
+                    const hay = await existeRegistros(tipoReporte, inicio, fin);
+                    if (!hay) {
+                        Swal.fire('Información', 'No hay registros para los filtros seleccionados', 'info');
+                        $btn.prop('disabled', false).html($btn.data('orig-text'));
+                        return;
+                    }
+
+                    // Proceder a exportar: excel descarga directa, pdf abre en nueva pestaña
+                    const exportUrl = `${exportBaseUrl}?formato=${encodeURIComponent(formato)}&inicio=${encodeURIComponent(inicio)}&fin=${encodeURIComponent(fin)}`;
+                    if (formato === 'pdf') {
+                        window.open(exportUrl, '_blank');
+                    } else {
+                        window.location.href = exportUrl;
+                    }
+
+                    // Cerrar modales si existen
+                    $('#modalReporte, #modalReporteVentas').modal('hide');
+                    $btn.prop('disabled', false).html($btn.data('orig-text'));
+                }
+
+                // Mantener comportamiento original de poner hoy como fecha por defecto
+                $('#modalReporte').on('show.bs.modal', function() {
+                    const hoy = new Date().toISOString().split('T')[0];
+                    $('#reporte_fecha_inicio').val(hoy);
+                    $('#reporte_fecha_fin').val(hoy);
+                });
                 $('#modalReporteVentas').on('show.bs.modal', function() {
                     const hoy = new Date().toISOString().split('T')[0];
                     $('#reporte_ventas_fecha_inicio').val(hoy);
                     $('#reporte_ventas_fecha_fin').val(hoy);
                 });
 
-                // Función reutilizable para validar fechas
-                function validarFechasYConstruir(inicioId, finId) {
-                    const inicio = $(inicioId).val();
-                    const fin = $(finId).val();
-                    const hoy = new Date().toISOString().split('T')[0];
+                // Botones de MANTENIMIENTOS
+                $('#btnGenerarExcel').on('click', function() {
+                    checkAndExport('mantenimientos', 'reportes/reporte_dia.php', '#reporte_fecha_inicio', '#reporte_fecha_fin', 'excel');
+                });
+                $('#btnGenerarPdf').on('click', function() {
+                    checkAndExport('mantenimientos', 'reportes/reporte_dia.php', '#reporte_fecha_inicio', '#reporte_fecha_fin', 'pdf');
+                });
 
-                    // Validación 1: Ambas fechas son obligatorias
-                    if (!inicio || !fin) {
-                        Swal.fire('Error', 'Debes seleccionar ambas fechas, "Inicio" y "Fin".', 'warning');
-                        return null;
-                    }
-
-                    // Validación 2: Las fechas no pueden ser futuras
-                    if (inicio > hoy || fin > hoy) {
-                        Swal.fire('Error', 'Las fechas no pueden ser futuras al día de hoy.', 'warning');
-                        return null;
-                    }
-
-                    // Validación 3: Fecha fin no puede ser anterior a fecha inicio
-                    if (fin < inicio) {
-                        Swal.fire('Error', 'La "Fecha Fin" no puede ser anterior a la "Fecha Inicio".', 'warning');
-                        return null;
-                    }
-
-                    return {
-                        inicio,
-                        fin
-                    };
-                }
-
-                // Botón para generar Excel
+                // Botones de VENTAS
                 $('#btnGenerarVentasExcel').on('click', function() {
-                    const p = validarFechasYConstruir('#reporte_ventas_fecha_inicio', '#reporte_ventas_fecha_fin');
-                    if (!p) return;
-                    window.location.href = `reportes/reporte_ventas.php?formato=excel&inicio=${p.inicio}&fin=${p.fin}`;
-                    $('#modalReporteVentas').modal('hide');
+                    checkAndExport('ventas', 'reportes/reporte_ventas.php', '#reporte_ventas_fecha_inicio', '#reporte_ventas_fecha_fin', 'excel');
+                });
+                $('#btnGenerarVentasPdf').on('click', function() {
+                    checkAndExport('ventas', 'reportes/reporte_ventas.php', '#reporte_ventas_fecha_inicio', '#reporte_ventas_fecha_fin', 'pdf');
                 });
 
-                // Botón para generar PDF
-                $('#btnGenerarVentasPdf').on('click', function() {
-                    const p = validarFechasYConstruir('#reporte_ventas_fecha_inicio', '#reporte_ventas_fecha_fin');
-                    if (!p) return;
-                    window.open(`reportes/reporte_ventas.php?formato=pdf&inicio=${p.inicio}&fin=${p.fin}`, '_blank');
-                    $('#modalReporteVentas').modal('hide');
-                });
             });
         })(jQuery);
     </script>
-
     <!-- Script específico para el Dashboard -->
     <script src="js/dashboard.js"></script>
 </div>

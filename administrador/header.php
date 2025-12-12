@@ -154,10 +154,19 @@ $email_administrador = $datos_admin['email'] ?? '';
                     <span>Mantenimientos</span></a>
             </li>
 
+
             <li class="nav-item <?php echo ($pagina_actual == 'ventas.php') ? 'active' : ''; ?>">
                 <a class="nav-link" href="<?php echo ADMIN_URL; ?>/taller/ventas.php">
                     <i class="fas fa-cash-register"></i>
                     <span>Ventas</span>
+                </a>
+            </li>
+
+            <!-- Nuevo: Productos (debajo de Ventas) -->
+            <li class="nav-item <?php echo ($pagina_actual == 'productos.php') ? 'active' : ''; ?>">
+                <a class="nav-link" href="<?php echo ADMIN_URL; ?>/taller/productos.php">
+                    <i class="fas fa-box"></i>
+                    <span>Productos</span>
                 </a>
             </li>
 

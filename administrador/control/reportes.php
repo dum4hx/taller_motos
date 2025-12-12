@@ -1,5 +1,5 @@
-<?php 
-include '../header.php'; 
+<?php
+include '../header.php';
 ?>
 
 <!-- Inicio del contenido de la página -->
@@ -22,6 +22,10 @@ include '../header.php';
                                 <option value="actividad">Reportes de Actividad del sistema</option>
                                 <option value="mantenimiento_de_hoy">Reportes de mantenimientos dia actual</option>
                                 <option value="mantenimientos">Mantenimientos Realizados</option>
+                                <option value="ventas">Ventas Realizadas</option>
+                            </optgroup>
+                            <optgroup label="Inventario">
+                                <option value="productos">Listado de Productos</option>
                             </optgroup>
                             <optgroup label="Taller">
                                 <option value="clientes">Listado de Clientes</option>
@@ -43,7 +47,7 @@ include '../header.php';
                 <hr>
                 <div id="contenedor-filtros">
                     <label><strong>2. Aplique filtros (opcional):</strong></label>
-                    
+
                     <!-- Filtro por Rango de Fechas -->
                     <div id="filtro_fechas" class="filtro-dinamico" style="display:none;">
                         <div class="row">
@@ -51,7 +55,7 @@ include '../header.php';
                             <div class="col-md-6 form-group"><label>Hasta la fecha:</label><input type="date" class="form-control" name="fin"></div>
                         </div>
                     </div>
-                    
+
                     <!-- Filtro por Búsqueda de Texto -->
                     <div id="filtro_texto" class="filtro-dinamico" style="display:none;">
                         <div class="row">
@@ -59,16 +63,16 @@ include '../header.php';
                         </div>
                     </div>
 
-                    <!--  Filtro por Rango Numérico -->
+                    <!--  Filtro por Rango Numérico (Precio) -->
                     <div id="filtro_number" class="filtro-dinamico" style="display:none;">
                         <div class="row">
                             <div class="col-md-6 form-group">
-                                <label>Desde:</label>
-                                <input type="number" class="form-control" name="rango_inicio" placeholder="Ej: 100">
+                                <label>Precio desde (COP):</label>
+                                <input type="number" class="form-control" name="rango_inicio" placeholder="Ej: 5000" step="0.01" min="0">
                             </div>
                             <div class="col-md-6 form-group">
-                                <label>Hasta:</label>
-                                <input type="number" class="form-control" name="rango_fin" placeholder="Ej: 200">
+                                <label>Precio hasta (COP):</label>
+                                <input type="number" class="form-control" name="rango_fin" placeholder="Ej: 100000" step="0.01" min="0">
                             </div>
                         </div>
                     </div>
@@ -79,7 +83,6 @@ include '../header.php';
                 </div>
 
                 <!-- 3. Botones de Acción -->
-                <hr>
                 <hr>
                 <div class="text-right">
                     <button type="button" class="btn btn-info" id="btnVisualizarReporte">

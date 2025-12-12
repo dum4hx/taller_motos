@@ -1,4 +1,5 @@
 <?php
+// filepath: c:\xampp\htdocs\Taller_motos\administrador\taller\mantenimientos.php
 include '../header.php';
 $conexion = new mysqli('localhost', 'root', '', 'taller_motos');
 if ($conexion->connect_error) {
@@ -8,6 +9,7 @@ if ($conexion->connect_error) {
 // --- Obtener datos para los menús desplegables ---
 $motos_result = $conexion->query("SELECT mo.id_placa, cli.nombre FROM motos mo JOIN clientes cli ON mo.id_documento_cli = cli.id_documento_cli ORDER BY mo.id_placa ASC");
 $tipos_trabajo = $conexion->query("SELECT id_tipo, detalle, precio_unitario FROM tipo_trabajo ORDER BY detalle ASC")->fetch_all(MYSQLI_ASSOC);
+$productos = $conexion->query("SELECT id_producto, nombre, ean13, precio_venta_cop FROM productos WHERE id_estado != 3 ORDER BY nombre ASC")->fetch_all(MYSQLI_ASSOC);
 
 // --- filtrado ---
 $filtro_placa = $_GET['filtro_placa'] ?? '';
@@ -104,19 +106,19 @@ $resultado = $stmt->get_result();
                         <?php endwhile; ?>
                     </tbody>
                 </table>
-                <div class="text-center mt-4"><button type="button" class="btn btn-success" data-toggle="modal" data-target="#modalAgregarMantenimiento"><i class="fas fa-plus-circle"></i> Registrar Nuevo Mantenimiento</button></div>
+                <div class="text-center mt-4"><button type="button" class="btn btn-success" data-toggle="modal" data-target="#modalMantenimiento"><i class="fas fa-plus-circle"></i> Registrar Nuevo Mantenimiento</button></div>
             </div>
         </div>
     </div>
 </div>
 
 <!-- === MODALES === -->
-<!-- Modal para Agregar Mantenimiento -->
+<!-- Modal para Agregar/Editar Mantenimiento -->
 <div class="modal fade" id="modalMantenimiento" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-xl" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="modalMantenimientoLabel"></h5><button type="button" class="close" data-dismiss="modal">×</button>
+                <h5 class="modal-title" id="modalMantenimientoLabel">Nuevo Mantenimiento</h5><button type="button" class="close" data-dismiss="modal">×</button>
             </div>
             <form id="formMantenimiento" autocomplete="off" novalidate>
                 <input type="hidden" name="id_mantenimientos" value="0">
@@ -127,11 +129,10 @@ $resultado = $stmt->get_result();
                             <h6>1. Datos Generales de la Moto</h6>
                             <div class="card p-3 mb-3">
                                 <div class="row">
-                                    <!-- ¡CAMBIO! De <select> a <input> para buscar motos -->
                                     <div class="col-md-5 form-group">
                                         <label>Buscar Placa o Dueño (mín. 2 letras)</label>
                                         <input type="text" class="form-control" id="inputBuscarMoto" placeholder="Escribe la placa o nombre..." required>
-                                        <input type="hidden" name="id_placa"> <!-- Campo para guardar la placa seleccionada -->
+                                        <input type="hidden" name="id_placa">
                                         <div id="resultadosBusquedaMoto" class="list-group mt-1 position-absolute w-100" style="z-index: 1051;"></div>
                                         <div class="invalid-feedback">Debe seleccionar una moto de la lista.</div>
                                     </div>
@@ -143,6 +144,7 @@ $resultado = $stmt->get_result();
                                     </div>
                                 </div>
                             </div>
+
                             <h6>2. Trabajos Realizados</h6>
                             <div class="card p-3 mb-3">
                                 <div class="row align-items-end">
@@ -164,22 +166,20 @@ $resultado = $stmt->get_result();
                                             <th></th>
                                         </tr>
                                     </thead>
-                                    <tbody id="tablaDetallesAgregados">
-                                        <!-- Filas de trabajos se añadirán aquí con JS -->
-                                    </tbody>
+                                    <tbody id="tablaDetallesAgregados"></tbody>
                                 </table>
                             </div>
 
-                            <h6>3. Productos</h6>
+                            <h6>3. Productos Utilizados</h6>
                             <div class="card p-3">
                                 <div class="row align-items-end">
-                                    <div class="col-md-7 form-group">
+                                    <div class="col-md-5 form-group">
                                         <label>Buscar Producto (mín. 2 letras)</label>
                                         <input type="text" class="form-control" id="inputBuscarProducto" placeholder="Ej: Aceite, Filtro, Pastillas...">
                                         <div id="resultadosBusquedaProductos" class="list-group mt-1 position-absolute w-100" style="z-index: 1050;"></div>
                                     </div>
                                     <div class="col-md-3 form-group"><label>Cantidad</label><input type="number" class="form-control" id="inputCantidadProducto" value="1" min="1"></div>
-                                    <div class="col-md-2 form-group"><button type="button" class="btn btn-info btn-block" id="btnAnadirProducto" disabled>Añadir</button></div>
+                                    <div class="col-md-4 form-group"><button type="button" class="btn btn-success btn-block" id="btnAnadirProducto" disabled><i class="fas fa-plus"></i> Agregar Producto</button></div>
                                 </div>
                                 <table class="table table-sm mt-3">
                                     <thead>
@@ -192,12 +192,11 @@ $resultado = $stmt->get_result();
                                             <th></th>
                                         </tr>
                                     </thead>
-                                    <tbody id="tablaProductosAgregados">
-                                        <!-- Filas de productos: se añadirán aquí con JS -->
-                                    </tbody>
+                                    <tbody id="tablaProductosAgregados"></tbody>
                                 </table>
                             </div>
                         </div>
+
                         <!-- Columna Derecha: Observaciones y Totales -->
                         <div class="col-lg-4">
                             <h6>4. Observaciones</h6>
@@ -207,7 +206,20 @@ $resultado = $stmt->get_result();
                             </div>
                             <h6>5. Resumen de Pago</h6>
                             <div class="card p-3 bg-light">
-                                <h3 class="text-right">Total: <span id="textoTotal">$ 0.00</span></h3>
+                                <div class="mb-2">
+                                    <small class="text-muted">Total Trabajos:</small>
+                                    <p class="mb-0">
+                                        <strong id="textoTotalTrabajos">$ 0.00</strong>
+                                    </p>
+                                </div>
+                                <div class="mb-2">
+                                    <small class="text-muted">Total Productos:</small>
+                                    <p class="mb-0">
+                                        <strong id="textoTotalProductos">$ 0.00</strong>
+                                    </p>
+                                </div>
+                                <hr>
+                                <h4 class="text-right">Total: <span id="textoTotal">$ 0.00</span></h4>
                                 <input type="hidden" name="total" value="0">
                             </div>
                         </div>
@@ -250,6 +262,19 @@ $resultado = $stmt->get_result();
                     </thead>
                     <tbody id="detallesBody"></tbody>
                 </table>
+                <h6>Productos Utilizados:</h6>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>EAN-13</th>
+                            <th>Cant.</th>
+                            <th>P. Unitario</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productosDetallesBody"></tbody>
+                </table>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button></div>
         </div>
@@ -275,109 +300,13 @@ $resultado = $stmt->get_result();
     </div>
 </div>
 
-
-<?php include '../scripts.php';
-$stmt->close();
-$conexion->close(); ?>
+<?php include '../scripts.php'; ?>
 <script>
-    $(document).ready(function() {
-        $('#dataTableMantenimientos').DataTable({
-            "language": {
-                "sProcessing": "Procesando...",
-                "sLengthMenu": "Mostrar _MENU_ mantenimientos",
-                "sZeroRecords": "No se encontraron mantenimientos",
-                "sEmptyTable": "No hay mantenimientos registrados",
-                "sInfo": "Mostrando mantenimientos del _START_ al _END_ de un total de _TOTAL_",
-                "sInfoEmpty": "Mostrando 0 mantenimientos",
-                "sInfoFiltered": "(filtrado de un total de _MAX_ mantenimientos)",
-                "sInfoPostFix": "",
-                "sSearch": "Buscar mantenimiento:",
-                "sUrl": "",
-                "sInfoThousands": ",",
-                "sLoadingRecords": "Cargando...",
-                "oPaginate": {
-                    "sFirst": "Primero",
-                    "sLast": "Último",
-                    "sNext": "Siguiente",
-                    "sPrevious": "Anterior"
-                },
-                "oAria": {
-                    "sSortAscending": ": Activar para ordenar la columna de manera ascendente",
-                    "sSortDescending": ": Activar para ordenar la columna de manera descendente"
-                },
-                "buttons": {
-                    "copy": "Copiar",
-                    "colvis": "Visibilidad",
-                    "collection": "Colección",
-                    "colvisRestore": "Restaurar visibilidad",
-                    "copyKeys": "Presione ctrl o u2318 + C para copiar los datos de la tabla al portapapeles. <br><br>Para cancelar, haga clic en este mensaje o presione escape.",
-                    "copySuccess": {
-                        "1": "Copiado 1 mantenimiento al portapapeles",
-                        "_": "Copiados %d mantenimientos al portapapeles"
-                    },
-                    "copyTitle": "Copiar al portapapeles",
-                    "csv": "CSV",
-                    "excel": "Excel",
-                    "pageLength": {
-                        "-1": "Mostrar todos los mantenimientos",
-                        "_": "Mostrar %d mantenimientos"
-                    },
-                    "pdf": "PDF",
-                    "print": "Imprimir"
-                }
-            },
-            "pageLength": 10,
-            "order": [
-                [3, 'desc']
-            ], // Ordenar por fecha descendente
-
-            "columnDefs": [{
-                    // Columna de Acciones (índice -1 desde el final)
-                    "targets": -1,
-                    "orderable": false,
-                    "searchable": false
-                },
-                {
-                    // Columna del Total (índice 5)
-                    "targets": 5,
-                    // Le decimos a la tabla que no ajuste automáticamente el ancho de esta columna
-                    "width": "15%",
-                    // Renderizamos el formato de moneda correctamente
-                    "render": function(data, type, row) {
-                        // Solo renderizamos para la vista ('display'), para ordenar usa el número crudo
-                        if (type === 'display') {
-                            // El 'data' ya viene del PHP con el formato correcto, no es necesario re-formatear
-                            return data;
-                        }
-                        return data;
-                    }
-                },
-                {
-                    // Columna del Kilometraje (índice 4)
-                    "targets": 4,
-                    // Le damos un ancho fijo para evitar que se corte
-                    "width": "15%",
-                    "render": function(data, type, row) {
-                        if (type === 'display') {
-                            return data;
-                        }
-                        return data;
-                    }
-                },
-                {
-                    // Columna ID (índice 0)
-                    "targets": 0,
-                    // La hacemos más angosta
-                    "width": "5%"
-                }
-            ],
-
-            "dom": "<'row'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6'f>>" +
-                "<'row'<'col-sm-12'tr>>" +
-                "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
-            "responsive": true,
-            "autoWidth": false // Deshabilitamos el ajuste automático de ancho global
-        });
-    });
+    // Datos disponibles para búsqueda
+    const productosData = <?php echo json_encode($productos); ?>;
+    const tiposTrabajoData = <?php echo json_encode($tipos_trabajo); ?>;
 </script>
 <script src="../js/mantenimientos.js"></script>
+
+<?php $stmt->close();
+$conexion->close(); ?>
