@@ -2,10 +2,10 @@
 -- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
--- Servidor: 127.0.0.1
--- Tiempo de generación: 07-10-2025 a las 22:14:13
--- Versión del servidor: 10.4.28-MariaDB
--- Versión de PHP: 8.2.4
+-- Host: 127.0.0.1
+-- Generation Time: Dec 12, 2025 at 03:21 AM
+-- Server version: 10.4.32-MariaDB
+-- PHP Version: 8.3.28
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,13 +18,13 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Base de datos: `taller_motos`
+-- Database: `taller_motos`
 --
 
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `administradores`
+-- Table structure for table `administradores`
 --
 
 CREATE TABLE `administradores` (
@@ -39,15 +39,15 @@ CREATE TABLE `administradores` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Volcado de datos para la tabla `administradores`
+-- Dumping data for table `administradores`
 --
 
 INSERT INTO `administradores` (`id_documento`, `nombre`, `email`, `telefono`, `password`, `token_password`, `token_expiracion`, `fecha_creacion`) VALUES
-(123456789, 'Instructor Cesar', 'esquivel7809@gmail.com', 1234567890, '$2y$10$FtDK3/VKg3xKntCiLG/USeN1rGVPnGgO.jo3p45w.MxV.OUAzlLAO', NULL, NULL, '2025-07-26 20:48:03'),
+(123456789, 'Instructor Cesar', 'esquivel7809@gmail.com', 1234567890, '$2y$10$SwPuz7ToFjIeErRIFLKEKOJ633KN.YK7sslZN7yHavd1giWIYai7C', NULL, NULL, '2025-07-26 20:48:03'),
 (987654321, 'Josman', 'josman@gmail.com', 3200000000, '$2y$10$Alvvxku0XcqLTv.BcjoqMuzy4.BrDJtC2JBpyfBsG0Os.A/g/xCYO', NULL, NULL, '2025-10-07 20:13:23');
 
 --
--- Disparadores `administradores`
+-- Triggers `administradores`
 --
 DELIMITER $$
 CREATE TRIGGER `delete_administradores` AFTER DELETE ON `administradores` FOR EACH ROW BEGIN
@@ -74,7 +74,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `auditoria`
+-- Table structure for table `auditoria`
 --
 
 CREATE TABLE `auditoria` (
@@ -87,7 +87,7 @@ CREATE TABLE `auditoria` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Volcado de datos para la tabla `auditoria`
+-- Dumping data for table `auditoria`
 --
 
 INSERT INTO `auditoria` (`id_auditoria`, `tabla_afectada`, `accion_realizada`, `descripcion`, `fecha_hora`, `id_admin`) VALUES
@@ -118,12 +118,78 @@ INSERT INTO `auditoria` (`id_auditoria`, `tabla_afectada`, `accion_realizada`, `
 (89, 'Administradores', 'ACTUALIZACIÓN', 'Se actualizó al administrador: Instructor Cesar (Doc: 123456789)', '2025-10-03 16:28:02', NULL),
 (90, 'Administradores', 'NUEVO REGISTRO', 'Se agregó al administrador: Josman  (Doc: 987654321)', '2025-10-03 16:30:23', '123456789'),
 (91, 'Administradores', 'ELIMINACIÓN', 'Se eliminó al administrador: Josman  (Doc: 987654321)', '2025-10-07 20:12:55', '123456789'),
-(92, 'Administradores', 'NUEVO REGISTRO', 'Se agregó al administrador: Josman (Doc: 987654321)', '2025-10-07 20:13:23', '123456789');
+(92, 'Administradores', 'NUEVO REGISTRO', 'Se agregó al administrador: Josman (Doc: 987654321)', '2025-10-07 20:13:23', '123456789'),
+(93, 'Administradores', 'ACTUALIZACIÓN', 'Se actualizó al administrador: Instructor Cesar (Doc: 123456789)', '2025-11-26 17:42:22', NULL),
+(94, 'Administradores', 'ACTUALIZACIÓN', 'Se actualizó al administrador: Instructor Cesar (Doc: 123456789)', '2025-11-26 17:42:46', NULL),
+(95, 'Clientes', 'NUEVO REGISTRO', 'Se agregó al cliente: cesar (Doc: 93444444)', '2025-11-26 17:47:00', '123456789'),
+(96, 'Motos', 'NUEVO REGISTRO', 'Se registró la moto con placa: HBB42E', '2025-11-26 17:47:22', '123456789'),
+(97, 'Productos', 'NUEVO REGISTRO', 'Producto: Aceite 200ml (EAN: 7701234123456, ID: 1)', '2025-11-28 18:35:03', NULL),
+(98, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 7) para la moto con placa: HBB42E), con un valor de: 30000', '2025-11-28 18:36:08', '123456789'),
+(99, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 8) para la moto con placa: HBB42E), con un valor de: 30000', '2025-11-28 19:00:35', '123456789'),
+(100, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 9) para la moto con placa: HBB42E), con un valor de: 30000', '2025-11-28 19:36:31', '123456789'),
+(101, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 10) para la moto con placa: HBB42E), con un valor de: 31500', '2025-11-28 20:42:14', '123456789'),
+(102, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 11) para la moto con placa: HBB42E), con un valor de: 31500', '2025-11-28 21:25:19', '123456789'),
+(103, 'Mantenimientos', 'ELIMINACIÓN', 'Se eliminó el mantenimiento (ID: 11) de la moto con placa: HBB42E. Valor total registrado: 31500.', '2025-12-01 18:19:43', '123456789'),
+(104, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 12) para la moto con placa: HBB42E), con un valor de: 31500', '2025-12-01 18:25:02', '123456789'),
+(105, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 13) para la moto con placa: HBB42E), con un valor de: 30000', '2025-12-01 18:28:49', '123456789'),
+(106, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 14) para la moto con placa: HBB42E), con un valor de: 31500', '2025-12-01 18:30:14', '123456789'),
+(107, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 15) para la moto con placa: HBB42E), con un valor de: 31500', '2025-12-01 18:34:03', '123456789'),
+(114, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 22) para la moto con placa: HBB42E), con un valor de: 31500', '2025-12-01 19:11:51', '123456789'),
+(115, 'Ventas', 'NUEVO REGISTRO', 'Venta registrada (ID: 7, codigo: V-20251201201151-2d3b9)', '2025-12-01 19:11:51', '123456789'),
+(116, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-01 19:11:51', '123456789'),
+(117, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 23) para la moto con placa: HBB42E), con un valor de: 31500', '2025-12-01 19:11:51', '123456789'),
+(118, 'Ventas', 'NUEVO REGISTRO', 'Venta registrada (ID: 8, codigo: V-20251201201151-2f71f)', '2025-12-01 19:11:51', '123456789'),
+(119, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-01 19:11:51', '123456789'),
+(120, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 24) para la moto con placa: HBB42E), con un valor de: 31500', '2025-12-01 19:18:13', '123456789'),
+(121, 'Ventas', 'NUEVO REGISTRO', 'Venta registrada (ID: 9, codigo: V-20251201201813-c178d)', '2025-12-01 19:18:13', '123456789'),
+(122, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-01 19:18:13', '123456789'),
+(123, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 25) para la moto con placa: HBB42E), con un valor de: 31500', '2025-12-01 19:18:13', '123456789'),
+(124, 'Ventas', 'NUEVO REGISTRO', 'Venta registrada (ID: 10, codigo: V-20251201201813-c53f6)', '2025-12-01 19:18:13', '123456789'),
+(125, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-01 19:18:13', '123456789'),
+(126, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 26) para la moto con placa: HBB42E), con un valor de: 31500', '2025-12-01 19:27:37', '123456789'),
+(127, 'Ventas', 'NUEVO REGISTRO', 'Venta registrada (ID: 11, codigo: V-20251201202737-22e59)', '2025-12-01 19:27:37', '123456789'),
+(128, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-01 19:27:37', '123456789'),
+(129, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 27) para la moto con placa: HBB42E), con un valor de: 31500', '2025-12-01 19:27:37', '123456789'),
+(130, 'Ventas', 'NUEVO REGISTRO', 'Venta registrada (ID: 12, codigo: V-20251201202737-25075)', '2025-12-01 19:27:37', '123456789'),
+(131, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-01 19:27:37', '123456789'),
+(132, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 28) para la moto con placa: HBB42E), con un valor de: 30000', '2025-12-01 19:28:49', '123456789'),
+(133, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 29) para la moto con placa: HBB42E), con un valor de: 30000', '2025-12-01 19:28:49', '123456789'),
+(134, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 30) para la moto con placa: HBB42E), con un valor de: 31500', '2025-12-01 19:32:02', '123456789'),
+(135, 'Ventas', 'NUEVO REGISTRO', 'Venta registrada (ID: 13, codigo: V-20251201203202-60ead)', '2025-12-01 19:32:02', '123456789'),
+(136, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-01 19:32:02', '123456789'),
+(137, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 31) para la moto con placa: HBB42E), con un valor de: 31500', '2025-12-01 19:32:02', '123456789'),
+(138, 'Ventas', 'NUEVO REGISTRO', 'Venta registrada (ID: 14, codigo: V-20251201203202-630c2)', '2025-12-01 19:32:02', '123456789'),
+(139, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-01 19:32:02', '123456789'),
+(140, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 32) para la moto con placa: HBB42E), con un valor de: 30000', '2025-12-01 19:39:14', '123456789'),
+(141, 'Ventas', 'NUEVO REGISTRO', 'Venta registrada (ID: 15, codigo: V-20251201203914-2cc0f)', '2025-12-01 19:39:14', '123456789'),
+(142, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-01 19:39:14', '123456789'),
+(143, 'Ventas', 'NUEVO REGISTRO', 'Venta registrada (ID: 16, codigo: V-20251202194839-281ea)', '2025-12-02 18:48:39', '123456789'),
+(144, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-02 18:48:39', '123456789'),
+(145, 'Mantenimientos', 'ELIMINACIÓN', 'Se eliminó el mantenimiento (ID: 8) de la moto con placa: HBB42E. Valor total registrado: 30000.', '2025-12-02 19:39:38', '123456789'),
+(146, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-02 19:40:15', '123456789'),
+(147, 'Ventas', 'ELIMINACI?N', 'Venta eliminada (ID: 16, codigo: V-20251202194839-281ea)', '2025-12-02 19:40:15', '123456789'),
+(148, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-02 19:44:51', '123456789'),
+(149, 'Ventas', 'ELIMINACI?N', 'Venta eliminada (ID: 15, codigo: V-20251201203914-2cc0f)', '2025-12-02 19:44:51', '123456789'),
+(150, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-02 19:44:58', '123456789'),
+(151, 'Ventas', 'ELIMINACI?N', 'Venta eliminada (ID: 13, codigo: V-20251201203202-60ead)', '2025-12-02 19:44:58', '123456789'),
+(152, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-02 19:54:07', '123456789'),
+(153, 'Ventas', 'ELIMINACI?N', 'Venta eliminada (ID: 14, codigo: V-20251201203202-630c2)', '2025-12-02 19:54:07', '123456789'),
+(154, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-10 16:09:09', NULL),
+(155, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-10 16:38:22', NULL),
+(156, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 200ml', '2025-12-10 16:49:07', NULL),
+(157, 'Productos', 'ACTUALIZACI?N', 'Producto actualizado (ID: 1): Aceite 200ml -> Aceite 400ml', '2025-12-10 16:49:15', NULL),
+(158, 'Productos', 'NUEVO REGISTRO', 'Producto: Bateria 600 wats (EAN: , ID: 2)', '2025-12-10 16:54:22', NULL),
+(159, 'Productos', 'ELIMINACI?N', 'Producto eliminado (ID: 2, EAN: )', '2025-12-10 16:58:30', NULL),
+(160, 'Productos', 'NUEVO REGISTRO', 'Producto: Bateria 600 wats (EAN: 7701230000022, ID: 3)', '2025-12-10 16:58:45', NULL),
+(161, 'Mantenimientos', 'NUEVO REGISTRO', 'Se registró un nuevo mantenimiento (ID: 33) para la moto con placa: HBB42E), con un valor de: 30000', '2025-12-11 22:50:02', '123456789'),
+(162, 'Mantenimientos', 'ELIMINACIÓN', 'Se eliminó el mantenimiento (ID: 27) de la moto con placa: HBB42E. Valor total registrado: 31500.', '2025-12-12 00:30:28', '123456789'),
+(163, 'Mantenimientos', 'ELIMINACIÓN', 'Se eliminó el mantenimiento (ID: 10) de la moto con placa: HBB42E. Valor total registrado: 31500.', '2025-12-12 00:30:32', '123456789'),
+(164, 'Mantenimientos', 'ELIMINACIÓN', 'Se eliminó el mantenimiento (ID: 9) de la moto con placa: HBB42E. Valor total registrado: 30000.', '2025-12-12 00:30:35', '123456789');
 
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `cilindraje`
+-- Table structure for table `cilindraje`
 --
 
 CREATE TABLE `cilindraje` (
@@ -132,7 +198,7 @@ CREATE TABLE `cilindraje` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Volcado de datos para la tabla `cilindraje`
+-- Dumping data for table `cilindraje`
 --
 
 INSERT INTO `cilindraje` (`id_cc`, `cilindraje`) VALUES
@@ -142,7 +208,7 @@ INSERT INTO `cilindraje` (`id_cc`, `cilindraje`) VALUES
 (4, 90);
 
 --
--- Disparadores `cilindraje`
+-- Triggers `cilindraje`
 --
 DELIMITER $$
 CREATE TRIGGER `delete_cilindraje` AFTER DELETE ON `cilindraje` FOR EACH ROW BEGIN
@@ -169,7 +235,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `clientes`
+-- Table structure for table `clientes`
 --
 
 CREATE TABLE `clientes` (
@@ -183,7 +249,14 @@ CREATE TABLE `clientes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Disparadores `clientes`
+-- Dumping data for table `clientes`
+--
+
+INSERT INTO `clientes` (`id_documento_cli`, `nombre`, `telefono`, `email`, `direccion`, `fecha_ingreso`, `fecha_creacion`) VALUES
+(93444444, 'cesar', 1111111112, '', '', '2025-11-26 12:46:00', '2025-11-26 17:47:00');
+
+--
+-- Triggers `clientes`
 --
 DELIMITER $$
 CREATE TRIGGER `delete_clientes` AFTER DELETE ON `clientes` FOR EACH ROW BEGIN
@@ -210,7 +283,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `color`
+-- Table structure for table `color`
 --
 
 CREATE TABLE `color` (
@@ -219,7 +292,7 @@ CREATE TABLE `color` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Volcado de datos para la tabla `color`
+-- Dumping data for table `color`
 --
 
 INSERT INTO `color` (`id_color`, `color`) VALUES
@@ -228,7 +301,7 @@ INSERT INTO `color` (`id_color`, `color`) VALUES
 (3, 'Negro');
 
 --
--- Disparadores `color`
+-- Triggers `color`
 --
 DELIMITER $$
 CREATE TRIGGER `delete_color` AFTER DELETE ON `color` FOR EACH ROW BEGIN
@@ -255,7 +328,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `detalle_mantenimientos`
+-- Table structure for table `detalle_mantenimientos`
 --
 
 CREATE TABLE `detalle_mantenimientos` (
@@ -266,10 +339,55 @@ CREATE TABLE `detalle_mantenimientos` (
   `id_mantenimiento` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Dumping data for table `detalle_mantenimientos`
+--
+
+INSERT INTO `detalle_mantenimientos` (`id_detalle`, `id_tipo_trabajo`, `cantidad`, `subtotal`, `id_mantenimiento`) VALUES
+(15, 1, 1, 30000, 7),
+(20, 1, 1, 30000, 12),
+(21, 1, 1, 30000, 13),
+(22, 1, 1, 30000, 14),
+(23, 1, 1, 30000, 15),
+(30, 1, 1, 30000, 22),
+(31, 1, 1, 30000, 23),
+(32, 1, 1, 30000, 24),
+(33, 1, 1, 30000, 25),
+(34, 1, 1, 30000, 26),
+(36, 1, 1, 30000, 28),
+(37, 1, 1, 30000, 29),
+(38, 1, 1, 30000, 30),
+(39, 1, 1, 30000, 31),
+(40, 1, 1, 30000, 32),
+(41, 1, 1, 30000, 33);
+
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `mantenimientos`
+-- Table structure for table `estado_producto`
+--
+
+CREATE TABLE `estado_producto` (
+  `id_estado` int(11) NOT NULL,
+  `nombre_estado` varchar(100) NOT NULL,
+  `descripcion` text DEFAULT NULL,
+  `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `estado_producto`
+--
+
+INSERT INTO `estado_producto` (`id_estado`, `nombre_estado`, `descripcion`, `fecha_creacion`) VALUES
+(1, 'Disponible', 'Producto disponible para la venta', '2025-12-10 16:09:09'),
+(2, 'Agotado', 'Producto sin stock', '2025-12-10 16:09:09'),
+(3, 'Descontinuado', 'Producto descontinuado', '2025-12-10 16:09:09'),
+(4, 'Deshabilitado', 'Estado creado automáticamente: Deshabilitado', '2025-12-10 16:38:22');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `mantenimientos`
 --
 
 CREATE TABLE `mantenimientos` (
@@ -283,7 +401,29 @@ CREATE TABLE `mantenimientos` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Disparadores `mantenimientos`
+-- Dumping data for table `mantenimientos`
+--
+
+INSERT INTO `mantenimientos` (`id_mantenimientos`, `fecha_realizo`, `kilometraje`, `total`, `observaciones_entrada`, `observaciones_salida`, `id_placa`) VALUES
+(7, '2025-11-28 13:35:00', 2500, 30000, '', '', 'HBB42E'),
+(12, '2025-12-01 13:24:00', 122, 31500, '', '', 'HBB42E'),
+(13, '2025-12-01 13:28:00', 1222, 30000, '', '', 'HBB42E'),
+(14, '2025-12-01 13:29:00', 123, 31500, '', '', 'HBB42E'),
+(15, '2025-12-01 13:33:00', 123, 31500, '', '', 'HBB42E'),
+(22, '2025-12-01 14:11:00', 123, 31500, '', '', 'HBB42E'),
+(23, '2025-12-01 14:11:00', 123, 31500, '', '', 'HBB42E'),
+(24, '2025-12-01 14:17:00', 123, 31500, '', '', 'HBB42E'),
+(25, '2025-12-01 14:17:00', 123, 31500, '', '', 'HBB42E'),
+(26, '2025-12-01 14:27:00', 123, 31500, '', '', 'HBB42E'),
+(28, '2025-12-01 14:28:00', 1234, 30000, '', '', 'HBB42E'),
+(29, '2025-12-01 14:28:00', 1234, 30000, '', '', 'HBB42E'),
+(30, '2025-12-01 14:30:00', 124, 31500, '', '', 'HBB42E'),
+(31, '2025-12-01 14:30:00', 124, 31500, '', '', 'HBB42E'),
+(32, '2025-12-01 14:39:00', 1234, 30000, 'Bonito', 'Barato', 'HBB42E'),
+(33, '2025-12-11 17:49:00', 234, 30000, 'ejemplo', 'ejemplo', 'HBB42E');
+
+--
+-- Triggers `mantenimientos`
 --
 DELIMITER $$
 CREATE TRIGGER `delete_mantenimientos` AFTER DELETE ON `mantenimientos` FOR EACH ROW BEGIN
@@ -330,7 +470,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `marcas`
+-- Table structure for table `marcas`
 --
 
 CREATE TABLE `marcas` (
@@ -339,7 +479,7 @@ CREATE TABLE `marcas` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Volcado de datos para la tabla `marcas`
+-- Dumping data for table `marcas`
 --
 
 INSERT INTO `marcas` (`id_marca`, `marcas`) VALUES
@@ -350,7 +490,7 @@ INSERT INTO `marcas` (`id_marca`, `marcas`) VALUES
 (5, 'Kawasaki');
 
 --
--- Disparadores `marcas`
+-- Triggers `marcas`
 --
 DELIMITER $$
 CREATE TRIGGER `insert_marcas` AFTER INSERT ON `marcas` FOR EACH ROW BEGIN
@@ -377,7 +517,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `modelos`
+-- Table structure for table `modelos`
 --
 
 CREATE TABLE `modelos` (
@@ -386,7 +526,7 @@ CREATE TABLE `modelos` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Volcado de datos para la tabla `modelos`
+-- Dumping data for table `modelos`
 --
 
 INSERT INTO `modelos` (`id_modelo`, `anio`) VALUES
@@ -419,7 +559,7 @@ INSERT INTO `modelos` (`id_modelo`, `anio`) VALUES
 (27, '2026');
 
 --
--- Disparadores `modelos`
+-- Triggers `modelos`
 --
 DELIMITER $$
 CREATE TRIGGER `delete_modelos` AFTER DELETE ON `modelos` FOR EACH ROW BEGIN
@@ -446,7 +586,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `motos`
+-- Table structure for table `motos`
 --
 
 CREATE TABLE `motos` (
@@ -460,7 +600,14 @@ CREATE TABLE `motos` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Disparadores `motos`
+-- Dumping data for table `motos`
+--
+
+INSERT INTO `motos` (`id_placa`, `id_cilindraje`, `id_referencia_marca`, `id_modelo`, `id_color`, `fecha_registro`, `id_documento_cli`) VALUES
+('HBB42E', 4, 2, 19, 1, '2025-11-26 17:47:22', 93444444);
+
+--
+-- Triggers `motos`
 --
 DELIMITER $$
 CREATE TRIGGER `delete_motos` AFTER DELETE ON `motos` FOR EACH ROW BEGIN
@@ -487,7 +634,58 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `referencia_marca`
+-- Table structure for table `productos`
+--
+
+CREATE TABLE `productos` (
+  `id_producto` int(11) NOT NULL,
+  `ean13` char(13) NOT NULL,
+  `nombre` varchar(200) NOT NULL,
+  `descripcion` text DEFAULT NULL,
+  `precio_compra_cop` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `precio_venta_cop` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `en_stock` int(11) NOT NULL DEFAULT 0,
+  `id_estado` int(11) NOT NULL,
+  `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `productos`
+--
+
+INSERT INTO `productos` (`id_producto`, `ean13`, `nombre`, `descripcion`, `precio_compra_cop`, `precio_venta_cop`, `en_stock`, `id_estado`, `fecha_creacion`) VALUES
+(1, '7701234123456', 'Aceite 400ml', NULL, 10.00, 15.00, 4, 2, '2025-11-28 18:35:03'),
+(3, '7701230000022', 'Bateria 600 wats', NULL, 0.00, 123.00, 30, 1, '2025-12-10 16:58:45');
+
+--
+-- Triggers `productos`
+--
+DELIMITER $$
+CREATE TRIGGER `delete_productos` AFTER DELETE ON `productos` FOR EACH ROW BEGIN
+    INSERT INTO auditoria (tabla_afectada, accion_realizada, descripcion, id_admin)
+    VALUES ('Productos', 'ELIMINACI?N', CONCAT('Producto eliminado (ID: ', OLD.id_producto, ', EAN: ', OLD.ean13, ')'), @current_admin_id);
+END
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE TRIGGER `insert_productos` AFTER INSERT ON `productos` FOR EACH ROW BEGIN
+    INSERT INTO auditoria (tabla_afectada, accion_realizada, descripcion, id_admin)
+    VALUES ('Productos', 'NUEVO REGISTRO', CONCAT('Producto: ', NEW.nombre, ' (EAN: ', NEW.ean13, ', ID: ', NEW.id_producto, ')'), @current_admin_id);
+END
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE TRIGGER `update_productos` AFTER UPDATE ON `productos` FOR EACH ROW BEGIN
+    INSERT INTO auditoria (tabla_afectada, accion_realizada, descripcion, id_admin)
+    VALUES ('Productos', 'ACTUALIZACI?N', CONCAT('Producto actualizado (ID: ', OLD.id_producto, '): ', OLD.nombre, ' -> ', NEW.nombre), @current_admin_id);
+END
+$$
+DELIMITER ;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `referencia_marca`
 --
 
 CREATE TABLE `referencia_marca` (
@@ -497,14 +695,14 @@ CREATE TABLE `referencia_marca` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Volcado de datos para la tabla `referencia_marca`
+-- Dumping data for table `referencia_marca`
 --
 
 INSERT INTO `referencia_marca` (`id_referencia`, `referencia_marca`, `id_marcas`) VALUES
 (2, 'Leads', 3);
 
 --
--- Disparadores `referencia_marca`
+-- Triggers `referencia_marca`
 --
 DELIMITER $$
 CREATE TRIGGER `delete_referencia` AFTER DELETE ON `referencia_marca` FOR EACH ROW BEGIN
@@ -531,7 +729,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `tipo_trabajo`
+-- Table structure for table `tipo_trabajo`
 --
 
 CREATE TABLE `tipo_trabajo` (
@@ -543,7 +741,7 @@ CREATE TABLE `tipo_trabajo` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Volcado de datos para la tabla `tipo_trabajo`
+-- Dumping data for table `tipo_trabajo`
 --
 
 INSERT INTO `tipo_trabajo` (`id_tipo`, `cc_inicial`, `cc_final`, `detalle`, `precio_unitario`) VALUES
@@ -551,7 +749,7 @@ INSERT INTO `tipo_trabajo` (`id_tipo`, `cc_inicial`, `cc_final`, `detalle`, `pre
 (2, 1200, 1200, 'Cambio de kit de arrastre', 120000.00);
 
 --
--- Disparadores `tipo_trabajo`
+-- Triggers `tipo_trabajo`
 --
 DELIMITER $$
 CREATE TRIGGER `delete_tipo_trabajo` AFTER DELETE ON `tipo_trabajo` FOR EACH ROW BEGIN
@@ -575,42 +773,115 @@ END
 $$
 DELIMITER ;
 
+-- --------------------------------------------------------
+
 --
--- Índices para tablas volcadas
+-- Table structure for table `ventas`
+--
+
+CREATE TABLE `ventas` (
+  `id_venta` int(11) NOT NULL,
+  `codigo_venta` varchar(50) NOT NULL,
+  `id_mantenimiento` int(11) DEFAULT NULL,
+  `fecha_venta` datetime NOT NULL DEFAULT current_timestamp(),
+  `total` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `id_admin` bigint(20) DEFAULT NULL,
+  `id_documento_cli` bigint(20) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `ventas`
+--
+
+INSERT INTO `ventas` (`id_venta`, `codigo_venta`, `id_mantenimiento`, `fecha_venta`, `total`, `id_admin`, `id_documento_cli`) VALUES
+(7, 'V-20251201201151-2d3b9', 22, '2025-12-01 14:11:51', 15.00, 123456789, 93444444),
+(8, 'V-20251201201151-2f71f', 23, '2025-12-01 14:11:51', 15.00, 123456789, 93444444),
+(9, 'V-20251201201813-c178d', 24, '2025-12-01 14:18:13', 15.00, 123456789, 93444444),
+(10, 'V-20251201201813-c53f6', 25, '2025-12-01 14:18:13', 15.00, 123456789, 93444444),
+(11, 'V-20251201202737-22e59', 26, '2025-12-01 14:27:37', 15.00, 123456789, 93444444),
+(12, 'V-20251201202737-25075', NULL, '2025-12-01 14:27:37', 15.00, 123456789, 93444444);
+
+--
+-- Triggers `ventas`
+--
+DELIMITER $$
+CREATE TRIGGER `delete_ventas` AFTER DELETE ON `ventas` FOR EACH ROW BEGIN
+    INSERT INTO auditoria (tabla_afectada, accion_realizada, descripcion, id_admin)
+    VALUES ('Ventas', 'ELIMINACI?N', CONCAT('Venta eliminada (ID: ', OLD.id_venta, ', codigo: ', OLD.codigo_venta, ')'), @current_admin_id);
+END
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE TRIGGER `insert_ventas` AFTER INSERT ON `ventas` FOR EACH ROW BEGIN
+    INSERT INTO auditoria (tabla_afectada, accion_realizada, descripcion, id_admin)
+    VALUES ('Ventas', 'NUEVO REGISTRO', CONCAT('Venta registrada (ID: ', NEW.id_venta, ', codigo: ', NEW.codigo_venta, ')'), @current_admin_id);
+END
+$$
+DELIMITER ;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `venta_items`
+--
+
+CREATE TABLE `venta_items` (
+  `id_item` int(11) NOT NULL,
+  `id_venta` int(11) NOT NULL,
+  `id_producto` int(11) NOT NULL,
+  `cantidad` int(11) NOT NULL DEFAULT 1,
+  `precio_unitario` decimal(12,2) NOT NULL,
+  `subtotal` decimal(12,2) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `venta_items`
+--
+
+INSERT INTO `venta_items` (`id_item`, `id_venta`, `id_producto`, `cantidad`, `precio_unitario`, `subtotal`) VALUES
+(1, 7, 1, 1, 15.00, 15.00),
+(2, 8, 1, 1, 15.00, 15.00),
+(3, 9, 1, 1, 15.00, 15.00),
+(4, 10, 1, 1, 15.00, 15.00),
+(5, 11, 1, 1, 15.00, 15.00),
+(6, 12, 1, 1, 15.00, 15.00);
+
+--
+-- Indexes for dumped tables
 --
 
 --
--- Indices de la tabla `administradores`
+-- Indexes for table `administradores`
 --
 ALTER TABLE `administradores`
   ADD PRIMARY KEY (`id_documento`);
 
 --
--- Indices de la tabla `auditoria`
+-- Indexes for table `auditoria`
 --
 ALTER TABLE `auditoria`
   ADD PRIMARY KEY (`id_auditoria`);
 
 --
--- Indices de la tabla `cilindraje`
+-- Indexes for table `cilindraje`
 --
 ALTER TABLE `cilindraje`
   ADD PRIMARY KEY (`id_cc`);
 
 --
--- Indices de la tabla `clientes`
+-- Indexes for table `clientes`
 --
 ALTER TABLE `clientes`
   ADD PRIMARY KEY (`id_documento_cli`);
 
 --
--- Indices de la tabla `color`
+-- Indexes for table `color`
 --
 ALTER TABLE `color`
   ADD PRIMARY KEY (`id_color`);
 
 --
--- Indices de la tabla `detalle_mantenimientos`
+-- Indexes for table `detalle_mantenimientos`
 --
 ALTER TABLE `detalle_mantenimientos`
   ADD PRIMARY KEY (`id_detalle`),
@@ -618,26 +889,33 @@ ALTER TABLE `detalle_mantenimientos`
   ADD KEY `detalle_mantenimientos_ibfk_1` (`id_mantenimiento`);
 
 --
--- Indices de la tabla `mantenimientos`
+-- Indexes for table `estado_producto`
+--
+ALTER TABLE `estado_producto`
+  ADD PRIMARY KEY (`id_estado`),
+  ADD UNIQUE KEY `ux_estado_producto_nombre` (`nombre_estado`);
+
+--
+-- Indexes for table `mantenimientos`
 --
 ALTER TABLE `mantenimientos`
   ADD PRIMARY KEY (`id_mantenimientos`),
   ADD KEY `mantenimientos_ibfk_1` (`id_placa`);
 
 --
--- Indices de la tabla `marcas`
+-- Indexes for table `marcas`
 --
 ALTER TABLE `marcas`
   ADD PRIMARY KEY (`id_marca`);
 
 --
--- Indices de la tabla `modelos`
+-- Indexes for table `modelos`
 --
 ALTER TABLE `modelos`
   ADD PRIMARY KEY (`id_modelo`);
 
 --
--- Indices de la tabla `motos`
+-- Indexes for table `motos`
 --
 ALTER TABLE `motos`
   ADD PRIMARY KEY (`id_placa`),
@@ -648,101 +926,151 @@ ALTER TABLE `motos`
   ADD KEY `motos_ibfk_2` (`id_cilindraje`);
 
 --
--- Indices de la tabla `referencia_marca`
+-- Indexes for table `productos`
+--
+ALTER TABLE `productos`
+  ADD PRIMARY KEY (`id_producto`),
+  ADD UNIQUE KEY `ux_productos_ean13` (`ean13`),
+  ADD KEY `idx_productos_id_estado` (`id_estado`);
+
+--
+-- Indexes for table `referencia_marca`
 --
 ALTER TABLE `referencia_marca`
   ADD PRIMARY KEY (`id_referencia`),
   ADD KEY `id_marcas` (`id_marcas`);
 
 --
--- Indices de la tabla `tipo_trabajo`
+-- Indexes for table `tipo_trabajo`
 --
 ALTER TABLE `tipo_trabajo`
   ADD PRIMARY KEY (`id_tipo`);
 
 --
--- AUTO_INCREMENT de las tablas volcadas
+-- Indexes for table `ventas`
+--
+ALTER TABLE `ventas`
+  ADD PRIMARY KEY (`id_venta`),
+  ADD UNIQUE KEY `ux_ventas_codigo` (`codigo_venta`),
+  ADD KEY `idx_ventas_mantenimiento` (`id_mantenimiento`),
+  ADD KEY `idx_ventas_admin` (`id_admin`),
+  ADD KEY `idx_ventas_cliente` (`id_documento_cli`);
+
+--
+-- Indexes for table `venta_items`
+--
+ALTER TABLE `venta_items`
+  ADD PRIMARY KEY (`id_item`),
+  ADD KEY `idx_venta_items_venta` (`id_venta`),
+  ADD KEY `idx_venta_items_producto` (`id_producto`);
+
+--
+-- AUTO_INCREMENT for dumped tables
 --
 
 --
--- AUTO_INCREMENT de la tabla `auditoria`
+-- AUTO_INCREMENT for table `auditoria`
 --
 ALTER TABLE `auditoria`
-  MODIFY `id_auditoria` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=93;
+  MODIFY `id_auditoria` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=165;
 
 --
--- AUTO_INCREMENT de la tabla `cilindraje`
+-- AUTO_INCREMENT for table `cilindraje`
 --
 ALTER TABLE `cilindraje`
   MODIFY `id_cc` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
--- AUTO_INCREMENT de la tabla `clientes`
+-- AUTO_INCREMENT for table `clientes`
 --
 ALTER TABLE `clientes`
   MODIFY `id_documento_cli` bigint(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1109385179;
 
 --
--- AUTO_INCREMENT de la tabla `color`
+-- AUTO_INCREMENT for table `color`
 --
 ALTER TABLE `color`
   MODIFY `id_color` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
--- AUTO_INCREMENT de la tabla `detalle_mantenimientos`
+-- AUTO_INCREMENT for table `detalle_mantenimientos`
 --
 ALTER TABLE `detalle_mantenimientos`
-  MODIFY `id_detalle` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `id_detalle` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=42;
 
 --
--- AUTO_INCREMENT de la tabla `mantenimientos`
+-- AUTO_INCREMENT for table `estado_producto`
+--
+ALTER TABLE `estado_producto`
+  MODIFY `id_estado` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `mantenimientos`
 --
 ALTER TABLE `mantenimientos`
-  MODIFY `id_mantenimientos` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `id_mantenimientos` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=34;
 
 --
--- AUTO_INCREMENT de la tabla `marcas`
+-- AUTO_INCREMENT for table `marcas`
 --
 ALTER TABLE `marcas`
   MODIFY `id_marca` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
--- AUTO_INCREMENT de la tabla `modelos`
+-- AUTO_INCREMENT for table `modelos`
 --
 ALTER TABLE `modelos`
   MODIFY `id_modelo` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
 
 --
--- AUTO_INCREMENT de la tabla `referencia_marca`
+-- AUTO_INCREMENT for table `productos`
+--
+ALTER TABLE `productos`
+  MODIFY `id_producto` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `referencia_marca`
 --
 ALTER TABLE `referencia_marca`
   MODIFY `id_referencia` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
--- AUTO_INCREMENT de la tabla `tipo_trabajo`
+-- AUTO_INCREMENT for table `tipo_trabajo`
 --
 ALTER TABLE `tipo_trabajo`
   MODIFY `id_tipo` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
--- Restricciones para tablas volcadas
+-- AUTO_INCREMENT for table `ventas`
+--
+ALTER TABLE `ventas`
+  MODIFY `id_venta` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
+
+--
+-- AUTO_INCREMENT for table `venta_items`
+--
+ALTER TABLE `venta_items`
+  MODIFY `id_item` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+
+--
+-- Constraints for dumped tables
 --
 
 --
--- Filtros para la tabla `detalle_mantenimientos`
+-- Constraints for table `detalle_mantenimientos`
 --
 ALTER TABLE `detalle_mantenimientos`
   ADD CONSTRAINT `detalle_mantenimientos_ibfk_1` FOREIGN KEY (`id_mantenimiento`) REFERENCES `mantenimientos` (`id_mantenimientos`) ON DELETE CASCADE,
   ADD CONSTRAINT `detalle_mantenimientos_ibfk_2` FOREIGN KEY (`id_tipo_trabajo`) REFERENCES `tipo_trabajo` (`id_tipo`);
 
 --
--- Filtros para la tabla `mantenimientos`
+-- Constraints for table `mantenimientos`
 --
 ALTER TABLE `mantenimientos`
   ADD CONSTRAINT `mantenimientos_ibfk_1` FOREIGN KEY (`id_placa`) REFERENCES `motos` (`id_placa`) ON DELETE CASCADE;
 
 --
--- Filtros para la tabla `motos`
+-- Constraints for table `motos`
 --
 ALTER TABLE `motos`
   ADD CONSTRAINT `motos_ibfk_1` FOREIGN KEY (`id_documento_cli`) REFERENCES `clientes` (`id_documento_cli`) ON DELETE CASCADE,
@@ -752,10 +1080,31 @@ ALTER TABLE `motos`
   ADD CONSTRAINT `motos_ibfk_5` FOREIGN KEY (`id_referencia_marca`) REFERENCES `referencia_marca` (`id_referencia`);
 
 --
--- Filtros para la tabla `referencia_marca`
+-- Constraints for table `productos`
+--
+ALTER TABLE `productos`
+  ADD CONSTRAINT `fk_productos_estado` FOREIGN KEY (`id_estado`) REFERENCES `estado_producto` (`id_estado`) ON UPDATE CASCADE;
+
+--
+-- Constraints for table `referencia_marca`
 --
 ALTER TABLE `referencia_marca`
   ADD CONSTRAINT `referencia_marca_ibfk_1` FOREIGN KEY (`id_marcas`) REFERENCES `marcas` (`id_marca`);
+
+--
+-- Constraints for table `ventas`
+--
+ALTER TABLE `ventas`
+  ADD CONSTRAINT `ventas_ibfk_admin` FOREIGN KEY (`id_admin`) REFERENCES `administradores` (`id_documento`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `ventas_ibfk_cliente` FOREIGN KEY (`id_documento_cli`) REFERENCES `clientes` (`id_documento_cli`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `ventas_ibfk_mantenimiento` FOREIGN KEY (`id_mantenimiento`) REFERENCES `mantenimientos` (`id_mantenimientos`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+--
+-- Constraints for table `venta_items`
+--
+ALTER TABLE `venta_items`
+  ADD CONSTRAINT `venta_items_ibfk_producto` FOREIGN KEY (`id_producto`) REFERENCES `productos` (`id_producto`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `venta_items_ibfk_venta` FOREIGN KEY (`id_venta`) REFERENCES `ventas` (`id_venta`) ON DELETE CASCADE ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
