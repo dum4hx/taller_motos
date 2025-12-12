@@ -22,9 +22,10 @@ define('AJAX_URL', ADMIN_URL . '/ajax/');
 // Iniciar sesión y validar la sesión del usuario
 
 session_start();
+require_once('C:/xampp/htdocs/Taller_motos/conecct/conex.php');
+include 'C:/xampp/htdocs/Taller_motos/includes/validarsession.php';
 
-require_once(__DIR__ . "/../conecct/conex.php");
-include __DIR__ . "/../includes/validarsession.php";
+
 
 $db = new Database();
 $con = $db->conectar();
@@ -112,7 +113,7 @@ $email_administrador = $datos_admin['email'] ?? '';
                     <i class="fas fa-user-shield"></i>
                     <span>Administradores</span></a>
             </li>
-
+            
             <!-- Elemento de navegación - Reporte -->
             <li class="nav-item <?php echo ($pagina_actual == 'reportes.php') ? 'active' : ''; ?>">
                 <a class="nav-link" href="<?php echo ADMIN_URL; ?>/control/reportes.php">
@@ -130,7 +131,7 @@ $email_administrador = $datos_admin['email'] ?? '';
 
             <!-- Elemento de navegación - Taller -->
 
-            <li class="nav-item <?php echo ($pagina_actual == 'clientes.php') ? 'active' : ''; ?>">
+              <li class="nav-item <?php echo ($pagina_actual == 'clientes.php') ? 'active' : ''; ?>">
                 <a class="nav-link" href="<?php echo ADMIN_URL; ?>/taller/clientes.php">
                     <i class="fas fa-users"></i>
                     <span>Clientes</span></a>
@@ -152,13 +153,6 @@ $email_administrador = $datos_admin['email'] ?? '';
                 <a class="nav-link" href="<?php echo ADMIN_URL; ?>/taller/mantenimientos.php">
                     <i class="fas fa-tools"></i>
                     <span>Mantenimientos</span></a>
-            </li>
-
-            <li class="nav-item <?php echo ($pagina_actual == 'ventas.php') ? 'active' : ''; ?>">
-                <a class="nav-link" href="<?php echo ADMIN_URL; ?>/taller/ventas.php">
-                    <i class="fas fa-cash-register"></i>
-                    <span>Ventas</span>
-                </a>
             </li>
 
             <!-- Separador -->
@@ -199,7 +193,7 @@ $email_administrador = $datos_admin['email'] ?? '';
                     <span>Colores</span></a>
             </li>
 
-            <!-- Separador -->
+             <!-- Separador -->
             <hr class="sidebar-divider d-none d-md-block">
 
             <!-- Encabezado -->
@@ -221,7 +215,7 @@ $email_administrador = $datos_admin['email'] ?? '';
                 <button class="rounded-circle border-0" id="sidebarToggle"></button>
             </div>
 
-
+            
 
         </ul>
         <!-- Fin de la barra lateral -->
@@ -243,7 +237,7 @@ $email_administrador = $datos_admin['email'] ?? '';
                     <!-- Barra de navegación superior -->
                     <ul class="navbar-nav ml-auto">
 
-                        <!-- elemento de navegacion - informacion del administrador -->
+                         <!-- elemento de navegacion - informacion del administrador -->
 
                         <div class="topbar-divider d-none d-sm-block"></div>
 
@@ -264,7 +258,7 @@ $email_administrador = $datos_admin['email'] ?? '';
                             </div>
                         </li>
                         <!-- ... -->
-
+   
 
                     </ul>
 

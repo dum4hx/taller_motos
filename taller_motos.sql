@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 26-11-2025 a las 19:20:49
+-- Tiempo de generación: 07-10-2025 a las 22:14:13
 -- Versión del servidor: 10.4.28-MariaDB
 -- Versión de PHP: 8.2.4
 
@@ -43,7 +43,7 @@ CREATE TABLE `administradores` (
 --
 
 INSERT INTO `administradores` (`id_documento`, `nombre`, `email`, `telefono`, `password`, `token_password`, `token_expiracion`, `fecha_creacion`) VALUES
-(123456789, 'Instructor Cesar', 'esquivel7809@gmail.com', 1234567890, '$2y$10$SwPuz7ToFjIeErRIFLKEKOJ633KN.YK7sslZN7yHavd1giWIYai7C', NULL, NULL, '2025-07-26 20:48:03'),
+(123456789, 'Instructor Cesar', 'esquivel7809@gmail.com', 1234567890, '$2y$10$FtDK3/VKg3xKntCiLG/USeN1rGVPnGgO.jo3p45w.MxV.OUAzlLAO', NULL, NULL, '2025-07-26 20:48:03'),
 (987654321, 'Josman', 'josman@gmail.com', 3200000000, '$2y$10$Alvvxku0XcqLTv.BcjoqMuzy4.BrDJtC2JBpyfBsG0Os.A/g/xCYO', NULL, NULL, '2025-10-07 20:13:23');
 
 --
@@ -118,11 +118,7 @@ INSERT INTO `auditoria` (`id_auditoria`, `tabla_afectada`, `accion_realizada`, `
 (89, 'Administradores', 'ACTUALIZACIÓN', 'Se actualizó al administrador: Instructor Cesar (Doc: 123456789)', '2025-10-03 16:28:02', NULL),
 (90, 'Administradores', 'NUEVO REGISTRO', 'Se agregó al administrador: Josman  (Doc: 987654321)', '2025-10-03 16:30:23', '123456789'),
 (91, 'Administradores', 'ELIMINACIÓN', 'Se eliminó al administrador: Josman  (Doc: 987654321)', '2025-10-07 20:12:55', '123456789'),
-(92, 'Administradores', 'NUEVO REGISTRO', 'Se agregó al administrador: Josman (Doc: 987654321)', '2025-10-07 20:13:23', '123456789'),
-(93, 'Administradores', 'ACTUALIZACIÓN', 'Se actualizó al administrador: Instructor Cesar (Doc: 123456789)', '2025-11-26 17:42:22', NULL),
-(94, 'Administradores', 'ACTUALIZACIÓN', 'Se actualizó al administrador: Instructor Cesar (Doc: 123456789)', '2025-11-26 17:42:46', NULL),
-(95, 'Clientes', 'NUEVO REGISTRO', 'Se agregó al cliente: cesar (Doc: 93444444)', '2025-11-26 17:47:00', '123456789'),
-(96, 'Motos', 'NUEVO REGISTRO', 'Se registró la moto con placa: HBB42E', '2025-11-26 17:47:22', '123456789');
+(92, 'Administradores', 'NUEVO REGISTRO', 'Se agregó al administrador: Josman (Doc: 987654321)', '2025-10-07 20:13:23', '123456789');
 
 -- --------------------------------------------------------
 
@@ -185,13 +181,6 @@ CREATE TABLE `clientes` (
   `fecha_ingreso` datetime NOT NULL,
   `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Volcado de datos para la tabla `clientes`
---
-
-INSERT INTO `clientes` (`id_documento_cli`, `nombre`, `telefono`, `email`, `direccion`, `fecha_ingreso`, `fecha_creacion`) VALUES
-(93444444, 'cesar', 1111111112, '', '', '2025-11-26 12:46:00', '2025-11-26 17:47:00');
 
 --
 -- Disparadores `clientes`
@@ -471,13 +460,6 @@ CREATE TABLE `motos` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Volcado de datos para la tabla `motos`
---
-
-INSERT INTO `motos` (`id_placa`, `id_cilindraje`, `id_referencia_marca`, `id_modelo`, `id_color`, `fecha_registro`, `id_documento_cli`) VALUES
-('HBB42E', 4, 2, 19, 1, '2025-11-26 17:47:22', 93444444);
-
---
 -- Disparadores `motos`
 --
 DELIMITER $$
@@ -686,7 +668,7 @@ ALTER TABLE `tipo_trabajo`
 -- AUTO_INCREMENT de la tabla `auditoria`
 --
 ALTER TABLE `auditoria`
-  MODIFY `id_auditoria` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=97;
+  MODIFY `id_auditoria` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=93;
 
 --
 -- AUTO_INCREMENT de la tabla `cilindraje`

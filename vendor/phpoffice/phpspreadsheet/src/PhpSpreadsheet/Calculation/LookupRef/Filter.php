@@ -62,7 +62,7 @@ class Filter
 
         return array_filter(
             array_values($lookupArray),
-            fn ($index): bool => (bool) ($matchArray[$index] ?? null),
+            fn ($index): bool => (bool) $matchArray[$index],
             ARRAY_FILTER_USE_KEY
         );
     }

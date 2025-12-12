@@ -32,7 +32,7 @@ switch ($accion) {
 
             $stmt_update = $conexion->prepare("UPDATE administradores SET token_password = :token, token_expiracion = :expiracion WHERE email = :email");
             $stmt_update->execute([':token' => $token, ':expiracion' => $expiracion, ':email' => $email]);
-
+            
             $mail = new PHPMailer(true);
             try {
                 // Configuración del servidor SMTP
@@ -51,7 +51,7 @@ switch ($accion) {
                 $mail->isHTML(true);
                 $mail->Subject = 'Restablecimiento de Contrasena - Taller de Motos';
                 $mail->Body    = "Hola " . $user['nombre'] . ",<br><br>Has solicitado restablecer tu contraseña. Haz clic en el siguiente enlace para continuar:<br><br><a href='" . $reset_link . "' style='padding:10px 15px; background-color:#007bff; color:white; text-decoration:none; border-radius:5px;'>Restablecer Contraseña</a><br><br>Si no solicitaste esto, puedes ignorar este correo.<br>Este enlace expirará en 1 hora.";
-
+                
                 $mail->send();
             } catch (Exception $e) {
                 // Para depuración, puedes registrar el error real.
@@ -60,7 +60,7 @@ switch ($accion) {
                 exit;
             }
         }
-
+        
         echo json_encode(['status' => 'success', 'message' => 'Si tu correo está registrado, recibirás un enlace para restablecer tu contraseña. Revisa tu bandeja de entrada y spam.']);
         break;
 
@@ -73,7 +73,7 @@ switch ($accion) {
         $stmt = $conexion->prepare("SELECT id_documento FROM administradores WHERE token_password = :token AND token_expiracion > NOW()");
         $stmt->execute([':token' => $token]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
+        
         if (!$user) {
             echo json_encode(['status' => 'error', 'message' => 'El enlace es inválido o ha expirado.']);
             exit;
@@ -87,3 +87,4 @@ switch ($accion) {
         }
         break;
 }
+?>

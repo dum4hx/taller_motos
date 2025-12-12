@@ -278,14 +278,7 @@ class Cell implements Stringable
             case DataType::TYPE_INLINE:
                 // Rich text
                 $value2 = StringHelper::convertToString($value, true);
-                // Cells?->Worksheet?->Spreadsheet
-                $binder = $this->parent?->getParent()?->getParent()?->getValueBinder();
-                $preserveCr = false;
-                if ($binder !== null && method_exists($binder, 'getPreserveCr')) {
-                    /** @var bool */
-                    $preserveCr = $binder->getPreserveCr();
-                }
-                $this->value = DataType::checkString(($value instanceof RichText) ? $value : $value2, $preserveCr);
+                $this->value = DataType::checkString(($value instanceof RichText) ? $value : $value2);
 
                 break;
             case DataType::TYPE_NUMERIC:

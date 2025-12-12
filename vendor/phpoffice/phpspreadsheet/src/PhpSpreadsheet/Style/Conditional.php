@@ -272,7 +272,7 @@ class Conditional implements IComparable
     public function getStyle(mixed $cellData = null): Style
     {
         if ($this->conditionType === self::CONDITION_COLORSCALE && $cellData !== null && $this->colorScale !== null && is_numeric($cellData)) {
-            $style = new Style(isConditional: true);
+            $style = new Style();
             $style->getFill()->setFillType(Fill::FILL_SOLID);
             $style->getFill()->getStartColor()->setARGB($this->colorScale->getColorForValue((float) $cellData));
 
