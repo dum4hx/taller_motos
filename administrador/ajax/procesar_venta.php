@@ -200,49 +200,6 @@ try {
         exit;
     }
 
-    if ($accion === 'reporte') {
-        // Listar ventas para reportes
-        $busqueda = $_POST['busqueda'] ?? $_GET['busqueda'] ?? '';
-        $fecha_inicio = $_POST['inicio'] ?? $_GET['inicio'] ?? '';
-        $fecha_fin = $_POST['fin'] ?? $_GET['fin'] ?? '';
-
-        $sql = "SELECT v.id_venta, v.codigo_venta, v.fecha_venta, v.total, c.nombre AS cliente
-                FROM ventas v
-                LEFT JOIN clientes c ON v.id_documento_cli = c.id_documento_cli
-                WHERE 1=1";
-        $params = [];
-
-        if ($busqueda !== '') {
-            $sql .= " AND (v.codigo_venta LIKE :busqueda OR c.nombre LIKE :busqueda_cliente)";
-            $params[':busqueda'] = "%$busqueda%";
-            $params[':busqueda_cliente'] = "%$busqueda%";
-        }
-
-        if ($fecha_inicio) {
-            $sql .= " AND DATE(v.fecha_venta) >= :fecha_inicio";
-            $params[':fecha_inicio'] = $fecha_inicio;
-        }
-
-        if ($fecha_fin) {
-            $sql .= " AND DATE(v.fecha_venta) <= :fecha_fin";
-            $params[':fecha_fin'] = $fecha_fin;
-        }
-
-        $sql .= " ORDER BY v.fecha_venta DESC LIMIT 5000";
-        $stmt = $conexion->prepare($sql);
-        $stmt->execute($params);
-        $datos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        foreach ($datos as &$row) {
-            $row['fecha_venta'] = isset($row['fecha_venta']) ? date('Y-m-d H:i', strtotime($row['fecha_venta'])) : '-';
-            $row['cliente'] = $row['cliente'] ?? 'Consumidor';
-            $row['total'] = floatval($row['total'] ?? 0);
-        }
-
-        echo json_encode($datos);
-        exit;
-    }
-
     echo json_encode(['success' => false, 'message' => 'Acción inválida.']);
 } catch (Exception $e) {
     if ($conexion->inTransaction()) $conexion->rollBack();

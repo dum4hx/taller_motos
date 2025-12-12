@@ -6,10 +6,7 @@ $(document).ready(function () {
   const form = $("#formMantenimiento");
   const modalLabel = $("#modalMantenimientoLabel");
   const tablaDetalles = $("#tablaDetallesAgregados");
-  const tablaProductos = $("#tablaProductosAgregados");
   const textoTotal = $("#textoTotal");
-  const textoTotalTrabajos = $("#textoTotalTrabajos");
-  const textoTotalProductos = $("#textoTotalProductos");
   const inputBuscarMoto = $("#inputBuscarMoto");
   const resultadosBusquedaMoto = $("#resultadosBusquedaMoto");
   const inputBuscarTrabajo = $("#inputBuscarTrabajo");
@@ -20,10 +17,10 @@ $(document).ready(function () {
   const fechaFinInput = formFiltros.find('[name="filtro_fin"]');
 
   let detallesAgregados = [];
-  let productosSeleccionados = [];
   let trabajoSeleccionado = null;
-  let productoSeleccionado = null;
-  let motoSeleccionada = null;
+  let motoSeleccionada = null; // Guardará { placa: 'ABC12D', cilindraje: 150 }
+
+  let productosSeleccionados = []; // almacena los productos agregados al mantenimiento
   let precioUnitarioProductoActual = 0;
 
   // ==========================================================
@@ -31,14 +28,9 @@ $(document).ready(function () {
   // ==========================================================
 
   const calcularTotal = () => {
-    const totalTrabajos = detallesAgregados.reduce((sum, item) => sum + item.subtotal, 0);
-    const totalProductos = productosSeleccionados.reduce((sum, item) => sum + item.subtotal, 0);
-    const totalGeneral = totalTrabajos + totalProductos;
-
-    textoTotalTrabajos.text(`$ ${totalTrabajos.toLocaleString("es-CO", { minimumFractionDigits: 2 })}`);
-    textoTotalProductos.text(`$ ${totalProductos.toLocaleString("es-CO", { minimumFractionDigits: 2 })}`);
-    textoTotal.text(`$ ${totalGeneral.toLocaleString("es-CO", { minimumFractionDigits: 2 })}`);
-    form.find('[name="total"]').val(totalGeneral);
+    const total = detallesAgregados.reduce((sum, item) => sum + item.subtotal, 0);
+    textoTotal.text(`$ ${total.toLocaleString("es-CO", { minimumFractionDigits: 2 })}`);
+    form.find('[name="total"]').val(total);
   };
 
   const renderizarTablaDetalles = () => {
@@ -53,23 +45,6 @@ $(document).ready(function () {
                     <td><button type="button" class="btn btn-danger btn-sm btn-quitar-detalle" data-index="${index}">×</button></td>
                 </tr>`;
       tablaDetalles.append(fila);
-    });
-    calcularTotal();
-  };
-
-  const renderizarTablaProductos = () => {
-    tablaProductos.empty();
-    productosSeleccionados.forEach((item, index) => {
-      const fila = `
-                <tr>
-                    <td>${item.nombre}</td>
-                    <td>${item.ean}</td>
-                    <td><input type="number" class="form-control form-control-sm input-cantidad-producto" value="${item.cantidad}" min="1" data-index="${index}"></td>
-                    <td>$ ${parseFloat(item.precio_unitario).toLocaleString("es-CO")}</td>
-                    <td>$ ${parseFloat(item.subtotal).toLocaleString("es-CO")}</td>
-                    <td><button type="button" class="btn btn-danger btn-sm btn-quitar-producto" data-index="${index}">×</button></td>
-                </tr>`;
-      tablaProductos.append(fila);
     });
     calcularTotal();
   };
@@ -94,6 +69,7 @@ $(document).ready(function () {
     return true;
   };
 
+  // --- FUNCIÓN PARA VALIDAR EL KILOMETRAJE ---
   const validarKilometraje = (input) => {
     const feedback = input.next(".invalid-feedback");
     const valorStr = input.val();
@@ -105,6 +81,7 @@ $(document).ready(function () {
     }
 
     const valor = parseInt(valorStr, 10);
+    // Expresión regular para verificar que solo sean números y de 1 a 6 dígitos
     const regex = /^\d{1,6}$/;
 
     if (isNaN(valor) || !regex.test(valorStr) || valor < 0) {
@@ -129,8 +106,37 @@ $(document).ready(function () {
     return false;
   };
 
+  const validarCampo = (input, validador) => {
+    const feedback = input.next(".invalid-feedback");
+    const valor = input.val().trim();
+
+    if (!valor) {
+      input.removeClass("is-valid").addClass("is-invalid");
+      feedback.text("Este campo es obligatorio");
+      return false;
+    }
+
+    const resultado = validador(valor);
+    if (resultado === true) {
+      input.removeClass("is-invalid").addClass("is-valid");
+      feedback.text("");
+      return true;
+    } else {
+      input.removeClass("is-valid").addClass("is-invalid");
+      feedback.text(resultado);
+      return false;
+    }
+  };
+
+  const validarObservaciones = (valor) => {
+    if (valor.length > 500) {
+      return "Las observaciones no pueden exceder los 500 caracteres";
+    }
+    return true;
+  };
+
   // ==========================================================
-  // SECCIÓN 3: LÓGICA DE LOS BUSCADORES Y DETALLES (TRABAJOS)
+  // SECCIÓN 3: LÓGICA DE LOS BUSCADORES Y DETALLES
   // ==========================================================
 
   // --- Buscador de Motos ---
@@ -138,11 +144,8 @@ $(document).ready(function () {
     motoSeleccionada = null;
     form.find('[name="id_placa"]').val("");
     detallesAgregados = [];
-    productosSeleccionados = [];
     renderizarTablaDetalles();
-    renderizarTablaProductos();
     inputBuscarTrabajo.val("");
-    $("#inputBuscarProducto").val("");
     inputBuscarMoto.removeClass("is-valid is-invalid");
 
     const searchTerm = $(this).val();
@@ -258,144 +261,15 @@ $(document).ready(function () {
   });
 
   // ==========================================================
-  // SECCIÓN 3.5: LÓGICA DE PRODUCTOS (NUEVA)
-  // ==========================================================
-
-  // --- Búsqueda de Productos ---
-  $("#inputBuscarProducto").on("keyup", function () {
-    const termino = $(this).val().trim();
-
-    if (termino.length < 2) {
-      $("#resultadosBusquedaProductos").empty().hide();
-      return;
-    }
-
-    $.ajax({
-      url: "../ajax/procesar_mantenimiento.php",
-      method: "GET",
-      data: {
-        accion: "buscar_productos",
-        termino: termino,
-      },
-      dataType: "json",
-      success: function (productos) {
-        const resultados = $("#resultadosBusquedaProductos");
-        resultados.empty().show();
-
-        if (productos.length === 0) {
-          resultados.html('<div class="list-group-item">No se encontraron productos</div>');
-          return;
-        }
-
-        productos.forEach(function (prod) {
-          const stock = prod.en_stock > 0 ? `(Stock: ${prod.en_stock})` : "(Sin stock)";
-          const item = `
-                        <a href="#" class="list-group-item list-group-item-action producto-item" 
-                           data-id="${prod.id_producto}" 
-                           data-nombre="${prod.nombre}" 
-                           data-ean="${prod.ean13}"
-                           data-precio="${prod.precio_venta_cop}"
-                           data-stock="${prod.en_stock}">
-                            <strong>${prod.nombre}</strong><br>
-                            <small>EAN: ${prod.ean13} | Precio: $${parseFloat(prod.precio_venta_cop).toLocaleString("es-CO", { minimumFractionDigits: 2 })} ${stock}</small>
-                        </a>
-                    `;
-          resultados.append(item);
-        });
-      },
-    });
-  });
-
-  $(document).on("click", ".producto-item", function (e) {
-    e.preventDefault();
-
-    const id = $(this).data("id");
-    const nombre = $(this).data("nombre");
-    const ean = $(this).data("ean");
-    const precio = parseFloat($(this).data("precio"));
-    const stock = parseInt($(this).data("stock"));
-
-    precioUnitarioProductoActual = precio;
-
-    $("#inputBuscarProducto").val(nombre);
-    $("#resultadosBusquedaProductos").empty().hide();
-    $("#btnAnadirProducto").prop("disabled", false).data("id", id).data("ean", ean).data("stock", stock);
-  });
-
-  $("#btnAnadirProducto").on("click", function () {
-    const placaVal = form.find('[name="id_placa"]').val();
-    if (!motoSeleccionada || !placaVal) {
-      Swal.fire({
-        icon: "error",
-        title: "Placa no seleccionada",
-        text: "Debe seleccionar una moto (placa) antes de añadir productos.",
-      });
-      return;
-    }
-
-    const id_producto = $(this).data("id");
-    const ean = $(this).data("ean");
-    const nombre = $("#inputBuscarProducto").val();
-    const cantidad = parseInt($("#inputCantidadProducto").val()) || 1;
-    const stock = parseInt($(this).data("stock"));
-
-    if (!id_producto || !nombre) {
-      Swal.fire("Error", "Selecciona un producto válido", "error");
-      return;
-    }
-
-    if (cantidad > stock) {
-      Swal.fire("Error", `No hay suficiente stock. Disponible: ${stock}`, "warning");
-      return;
-    }
-
-    if (productosSeleccionados.some((p) => p.id_producto === id_producto)) {
-      Swal.fire("Advertencia", "Este producto ya está agregado", "warning");
-      return;
-    }
-
-    const subtotal = precioUnitarioProductoActual * cantidad;
-
-    productosSeleccionados.push({
-      id_producto: id_producto,
-      nombre: nombre,
-      ean: ean,
-      cantidad: cantidad,
-      precio_unitario: precioUnitarioProductoActual,
-      subtotal: subtotal,
-    });
-
-    renderizarTablaProductos();
-    $("#inputBuscarProducto").val("");
-    $("#inputCantidadProducto").val(1);
-    $("#btnAnadirProducto").prop("disabled", true).removeData();
-  });
-
-  tablaProductos.on("click", ".btn-quitar-producto", function () {
-    productosSeleccionados.splice($(this).data("index"), 1);
-    renderizarTablaProductos();
-  });
-
-  tablaProductos.on("change", ".input-cantidad-producto", function () {
-    const index = $(this).data("index");
-    const nuevaCantidad = parseInt($(this).val()) || 1;
-    productosSeleccionados[index].cantidad = nuevaCantidad;
-    productosSeleccionados[index].subtotal = productosSeleccionados[index].precio_unitario * nuevaCantidad;
-    renderizarTablaProductos();
-  });
-
-  // ==========================================================
   // SECCIÓN 4: MANEJO DE MODALES (ABRIR, ENVIAR)
   // ==========================================================
 
   // --- Abrir modal para AGREGAR ---
-  $('[data-target="#modalMantenimiento"]').on("click", function () {
+  $('[data-target="#modalAgregarMantenimiento"]').on("click", function () {
     form[0].reset();
     form.find(".is-valid, .is-invalid").removeClass("is-valid is-invalid");
     detallesAgregados = [];
-    productosSeleccionados = [];
     renderizarTablaDetalles();
-    renderizarTablaProductos();
     motoSeleccionada = null;
     modalLabel.text("Registrar Nuevo Mantenimiento");
     form.find('[name="accion"]').val("agregar");
@@ -443,17 +317,6 @@ $(document).ready(function () {
           }));
           renderizarTablaDetalles();
 
-          // Cargar productos del mantenimiento
-          productosSeleccionados = (data.productos || []).map((p) => ({
-            id_producto: p.id_producto,
-            nombre: p.nombre,
-            ean: p.ean13 || "",
-            cantidad: parseInt(p.cantidad),
-            precio_unitario: parseFloat(p.precio_venta_cop),
-            subtotal: parseFloat(p.precio_venta_cop) * parseInt(p.cantidad),
-          }));
-          renderizarTablaProductos();
-
           modal.modal("show");
         }
       },
@@ -461,7 +324,7 @@ $(document).ready(function () {
   });
 
   // --- ENVÍO DEL FORMULARIO (Agregar y Editar) ---
-  form.off("submit").on("submit", function (e) {
+  form.on("submit", function (e) {
     e.preventDefault();
 
     const esMotoValida = validarMotoSeleccionada();
@@ -474,52 +337,49 @@ $(document).ready(function () {
       return;
     }
 
-    if (!(esMotoValida && esFechaValida && esKmValido && hayDetalles)) return;
+    if (esMotoValida && esFechaValida && esKmValido && hayDetalles) {
+      const datos = {
+        id_placa: $('input[name="id_placa"]').val(),
+        fecha_realizo: $('input[name="fecha_realizo"]').val(),
+        kilometraje: parseInt($('input[name="kilometraje"]').val()),
+        total: parseFloat($('input[name="total"]').val()),
+        observaciones_entrada: $('textarea[name="observaciones_entrada"]').val(),
+        observaciones_salida: $('textarea[name="observaciones_salida"]').val(),
+        trabajos: detallesAgregados,
+        productos: productosSeleccionados,
+      };
 
-    const datos = {
-      id_placa: form.find('input[name="id_placa"]').val() || null,
-      fecha_realizo: form.find('input[name="fecha_realizo"]').val() || null,
-      kilometraje: parseInt(form.find('input[name="kilometraje"]').val()) || 0,
-      total: parseFloat(form.find('input[name="total"]').val()) || 0,
-      observaciones_entrada: form.find('textarea[name="observaciones_entrada"]').val() || null,
-      observaciones_salida: form.find('textarea[name="observaciones_salida"]').val() || null,
-      trabajos: detallesAgregados,
-      productos: productosSeleccionados,
-      accion_form: form.find('[name="accion"]').val() || null,
-      id_mantenimientos: form.find('[name="id_mantenimientos"]').val() || null,
-    };
+      $.ajax({
+        url: "../ajax/procesar_mantenimiento.php?accion=guardar_mantenimiento",
+        method: "POST",
+        data: JSON.stringify(datos),
+        contentType: "application/json",
+        dataType: "json",
+        success: function (response) {
+          // Logs de depuración claros para verificar siempre los productos que envía el backend
+          console.log("AJAX guardar_mantenimiento - response completo:", response);
+          try {
+            console.log("AJAX guardar_mantenimiento - response.productos:", response.productos);
+          } catch (err) {
+            console.warn("No se recibió 'productos' en la respuesta:", err);
+          }
 
-    const $btnSubmit = form.find('button[type="submit"]');
-    $btnSubmit.prop("disabled", true);
-
-    $.ajax({
-      url: "../ajax/procesar_mantenimiento.php?accion=guardar_mantenimiento",
-      method: "POST",
-      data: JSON.stringify(datos),
-      contentType: "application/json",
-      dataType: "json",
-      success: function (response) {
-        $btnSubmit.prop("disabled", false);
-        modal.modal("hide");
-
-        const titulo = response.success || response.status === "success" ? "¡Éxito!" : "Error";
-        const tipo = response.success || response.status === "success" ? "success" : "error";
-        const mensaje = response.message || response.msg || "Respuesta desconocida del servidor";
-
-        Swal.fire(titulo, mensaje, tipo).then(() => {
-          if (response.success || response.status === "success") location.reload();
-        });
-      },
-      error: function (xhr, status, error) {
-        $btnSubmit.prop("disabled", false);
-        Swal.fire("Error", "Error en la solicitud. Revisa la consola para más detalles.", "error");
-      },
-    });
+          modal.modal("hide");
+          Swal.fire(response.success ? "¡Éxito!" : "Error", response.message || "Error desconocido", response.success ? "success" : "error").then(() => {
+            if (response.success) location.reload();
+          });
+        },
+        error: function (xhr, status, error) {
+          // Mostrar respuesta cruda para depuración
+          console.error("AJAX Error - status:", status, "error:", error);
+          console.error("AJAX Error - xhr.responseText:", xhr.responseText);
+          Swal.fire("Error", "Error en la solicitud: " + error, "error");
+        },
+      });
+    }
   });
 
-  // ==========================================================
-  // SECCIÓN 5: VER DETALLES Y ELIMINAR
-  // ==========================================================
+  // --- VER DETALLES Y ELIMINAR ---
 
   $("#dataTableMantenimientos tbody").on("click", ".btn-ver-detalles", function () {
     const id = $(this).data("id");
@@ -530,7 +390,6 @@ $(document).ready(function () {
 
     $("#infoGeneralMantenimiento").html(info);
     $("#detallesBody").html('<tr><td colspan="3" class="text-center">Cargando...</td></tr>');
-    $("#productosDetallesBody").html('<tr><td colspan="5" class="text-center">Cargando...</td></tr>');
 
     $.ajax({
       url: "../ajax/procesar_mantenimiento.php",
@@ -546,26 +405,6 @@ $(document).ready(function () {
           });
         } else {
           $("#detallesBody").html('<tr><td colspan="3" class="text-center">No se encontraron detalles.</td></tr>');
-        }
-      },
-    });
-
-    $.ajax({
-      url: "../ajax/procesar_mantenimiento.php",
-      type: "GET",
-      data: { accion: "obtener_productos", id: id },
-      dataType: "json",
-      success: (data) => {
-        $("#productosDetallesBody").empty();
-        if (data && data.length > 0) {
-          data.forEach((item) => {
-            const filaProducto = `<tr><td>${item.nombre}</td><td>${item.ean13 || "-"}</td><td>${item.cantidad}</td><td>$ ${parseFloat(item.precio_venta_cop).toLocaleString("es-CO")}</td><td>$ ${(
-              parseFloat(item.precio_venta_cop) * item.cantidad
-            ).toLocaleString("es-CO")}</td></tr>`;
-            $("#productosDetallesBody").append(filaProducto);
-          });
-        } else {
-          $("#productosDetallesBody").html('<tr><td colspan="5" class="text-center">No se encontraron productos.</td></tr>');
         }
       },
     });
@@ -594,25 +433,26 @@ $(document).ready(function () {
     });
   });
 
-  // ==========================================================
-  // SECCIÓN 6: VALIDACIONES DE FILTROS
-  // ==========================================================
-
+  // --- VALIDACIONES DE FILTROS ---
   formFiltros.on("submit", function (e) {
     const fechaInicio = fechaInicioInput.val();
     const fechaFin = fechaFinInput.val();
+
+    // Obtenemos la fecha de hoy en formato YYYY-MM-DD para una comparación fácil
     const hoy = new Date().toISOString().split("T")[0];
 
+    // 1. Validar que la fecha de inicio no sea futura
     if (fechaInicio && fechaInicio > hoy) {
-      e.preventDefault();
+      e.preventDefault(); // Detenemos el envío del formulario
       Swal.fire({
         icon: "error",
         title: "Fecha incorrecta",
         text: 'La "Fecha Inicio" no puede ser una fecha futura.',
       });
-      return;
+      return; // Salimos para no mostrar más alertas
     }
 
+    // 2. Validar que la fecha de fin no sea futura
     if (fechaFin && fechaFin > hoy) {
       e.preventDefault();
       Swal.fire({
@@ -623,6 +463,7 @@ $(document).ready(function () {
       return;
     }
 
+    // 3. Validar que la fecha de fin no sea menor que la de inicio (solo si ambas están puestas)
     if (fechaInicio && fechaFin && fechaFin < fechaInicio) {
       e.preventDefault();
       Swal.fire({
@@ -633,38 +474,259 @@ $(document).ready(function () {
     }
   });
 
-  // === DataTable ===
-  if ($.fn.DataTable.isDataTable("#dataTableMantenimientos")) {
-    $("#dataTableMantenimientos").DataTable().destroy();
+  // Búsqueda en tiempo real de productos
+  $("#inputBuscarProducto").on("keyup", function () {
+    const termino = $(this).val().trim();
+
+    if (termino.length < 2) {
+      return;
+    }
+
+    $.ajax({
+      url: "../ajax/procesar_mantenimiento.php",
+      method: "GET",
+      data: {
+        accion: "buscar_productos",
+        termino: termino,
+      },
+      dataType: "json",
+      success: function (productos) {
+        const resultados = $("#resultadosBusquedaProductos");
+        resultados.empty().show();
+
+        if (productos.length === 0) {
+          resultados.html('<div class="list-group-item">No se encontraron productos</div>');
+          return;
+        }
+
+        productos.forEach(function (prod) {
+          const stock = prod.en_stock > 0 ? `(Stock: ${prod.en_stock})` : "(Sin stock)";
+          const item = `
+                        <a href="#" class="list-group-item list-group-item-action producto-item" 
+                           data-id="${prod.id_producto}" 
+                           data-nombre="${prod.nombre}" 
+                           data-ean="${prod.ean13}"
+                           data-precio="${prod.precio_venta_cop}"
+                           data-stock="${prod.en_stock}">
+                            <strong>${prod.nombre}</strong><br>
+                            <small>EAN: ${prod.ean13} | Precio: $${parseFloat(prod.precio_venta_cop).toLocaleString("es-CO", { minimumFractionDigits: 2 })} ${stock}</small>
+                        </a>
+                    `;
+          resultados.append(item);
+        });
+      },
+    });
+  });
+
+  // Seleccionar producto de la lista
+  $(document).on("click", ".producto-item", function (e) {
+    e.preventDefault();
+
+    const id = $(this).data("id");
+    const nombre = $(this).data("nombre");
+    const ean = $(this).data("ean");
+    const precio = parseFloat($(this).data("precio"));
+    const stock = parseInt($(this).data("stock"));
+
+    precioUnitarioProductoActual = precio;
+
+    $("#inputBuscarProducto").val(nombre);
+    $("#resultadosBusquedaProductos").empty();
+    $("#btnAnadirProducto").prop("disabled", false).data("id", id).data("ean", ean).data("stock", stock);
+  });
+
+  // Añadir producto a la tabla
+  $("#btnAnadirProducto").click(function () {
+    // --- validaciones previas ---
+    // 1) placa / moto seleccionada
+    const placaVal = form.find('[name="id_placa"]').val();
+    if (!motoSeleccionada || !placaVal) {
+      Swal.fire({
+        icon: "error",
+        title: "Placa no seleccionada",
+        text: "Debe seleccionar una moto (placa) antes de añadir productos.",
+      });
+      return;
+    }
+
+    // 2) observaciones (entrada o salida) no vacías
+    const obsEntrada = (form.find('[name="observaciones_entrada"]').val() || "").trim();
+    const obsSalida = (form.find('[name="observaciones_salida"]').val() || "").trim();
+    if (!obsEntrada || !obsSalida) {
+      Swal.fire({
+        icon: "warning",
+        title: "Observaciones incompletas",
+        html:
+          (!obsEntrada ? "<p>- La observación de entrada está vacía.</p>" : "") +
+          (!obsSalida ? "<p>- La observación de salida está vacía.</p>" : "") +
+          "<p>Por favor complete las observaciones antes de agregar productos.</p>",
+      });
+      return;
+    }
+
+    // --- existing add-product logic ---
+    const id_producto = $(this).data("id");
+    const ean = $(this).data("ean");
+    const nombre = $("#inputBuscarProducto").val();
+    const cantidad = parseInt($("#inputCantidadProducto").val()) || 1;
+    const stock = parseInt($(this).data("stock"));
+
+    if (!id_producto || !nombre) {
+      alert("Selecciona un producto válido");
+      return;
+    }
+
+    if (cantidad > stock) {
+      alert(`No hay suficiente stock. Disponible: ${stock}`);
+      return;
+    }
+
+    // Evitar duplicados
+    if (productosSeleccionados.some((p) => p.id_producto === id_producto)) {
+      alert("Este producto ya está agregado");
+      return;
+    }
+
+    const subtotal = precioUnitarioProductoActual * cantidad;
+
+    productosSeleccionados.push({
+      id_producto: id_producto,
+      nombre: nombre,
+      ean: ean,
+      cantidad: cantidad,
+      precio_unitario: precioUnitarioProductoActual,
+      subtotal: subtotal,
+    });
+
+    agregarFilaProducto(id_producto, nombre, ean, cantidad, precioUnitarioProductoActual, subtotal);
+
+    // Limpiar formulario
+    $("#inputBuscarProducto").val("");
+    $("#inputCantidadProducto").val(1);
+    $("#btnAnadirProducto").prop("disabled", true).removeData();
+
+    actualizarTotal();
+  });
+
+  // Agregar fila a la tabla de productos
+  function agregarFilaProducto(id_producto, nombre, ean, cantidad, precio_unitario, subtotal) {
+    // Sincronizar lista de productos con la tabla
+    if (!productosSeleccionados.some((p) => p.id_producto === id_producto)) {
+      productosSeleccionados.push({
+        id_producto: id_producto,
+        nombre: nombre,
+        ean: ean,
+        cantidad: cantidad,
+        precio_unitario: precio_unitario,
+        subtotal: subtotal,
+      });
+    }
+
+    const fila = `
+            <tr data-id-producto="${id_producto}">
+                <td>${nombre}</td>
+                <td>${ean}</td>
+                <td>${cantidad}</td>
+                <td>$${parseFloat(precio_unitario).toLocaleString("es-CO", { minimumFractionDigits: 2 })}</td>
+                <td>$${parseFloat(subtotal).toLocaleString("es-CO", { minimumFractionDigits: 2 })}</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-danger btn-eliminar-producto" data-id="${id_producto}">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    $("#tablaProductosAgregados").append(fila);
   }
 
-  $("#dataTableMantenimientos").DataTable({
-    "language": {
-      "sProcessing": "Procesando...",
-      "sLengthMenu": "Mostrar _MENU_ mantenimientos",
-      "sZeroRecords": "No se encontraron mantenimientos",
-      "sEmptyTable": "No hay mantenimientos registrados",
-      "sInfo": "Mostrando mantenimientos del _START_ al _END_ de un total de _TOTAL_",
-      "sInfoEmpty": "Mostrando 0 mantenimientos",
-      "sInfoFiltered": "(filtrado de un total de _MAX_ mantenimientos)",
-      "sLoadingRecords": "Cargando...",
-      "oPaginate": {
-        "sFirst": "Primero",
-        "sLast": "Último",
-        "sNext": "Siguiente",
-        "sPrevious": "Anterior",
+  // Eliminar producto
+  $(document).on("click", ".btn-eliminar-producto", function () {
+    const id_producto = $(this).data("id");
+    productosSeleccionados = productosSeleccionados.filter((p) => p.id_producto !== id_producto);
+    $(this).closest("tr").remove();
+    actualizarTotal();
+  });
+
+  // Actualizar total incluyendo trabajos y productos
+  function actualizarTotal() {
+    let totalTrabajos = 0;
+    let totalProductos = 0;
+
+    // Sumar trabajos
+    $("#tablaDetallesAgregados tr").each(function () {
+      const subtotal = parseFloat($(this).find("td:eq(3)").text().replace(/[$,.]/g, "") || 0);
+      totalTrabajos += subtotal;
+    });
+
+    // Sumar productos
+    $("#tablaProductosAgregados tr").each(function () {
+      const subtotal = parseFloat($(this).find("td:eq(4)").text().replace(/[$,.]/g, "") || 0);
+      totalProductos += subtotal;
+    });
+
+    const total = totalTrabajos + totalProductos;
+
+    $("#textoTotal").text("$ " + parseFloat(total).toLocaleString("es-CO", { minimumFractionDigits: 2 }));
+    $('input[name="total"]').val(total.toFixed(2));
+  }
+
+  // --- UNIFICAR HANDLER DE SUBMIT (evita bindings dobles) ---
+  form.off("submit").on("submit", function (e) {
+    e.preventDefault();
+
+    const esMotoValida = validarMotoSeleccionada();
+    const esFechaValida = validarFechaNoFutura(form.find('[name="fecha_realizo"]'));
+    const esKmValido = validarKilometraje(form.find('[name="kilometraje"]'));
+
+    const hayDetalles = detallesAgregados.length > 0;
+    if (!hayDetalles) {
+      Swal.fire("Error", "Debe añadir al menos un trabajo realizado.", "warning");
+      return;
+    }
+
+    if (!(esMotoValida && esFechaValida && esKmValido && hayDetalles)) return;
+
+    // Recolectar datos del formulario
+    const datos = {
+      id_placa: form.find('input[name="id_placa"]').val() || null,
+      fecha_realizo: form.find('input[name="fecha_realizo"]').val() || null,
+      kilometraje: parseInt(form.find('input[name="kilometraje"]').val()) || 0,
+      total: parseFloat(form.find('input[name="total"]').val()) || 0,
+      observaciones_entrada: form.find('textarea[name="observaciones_entrada"]').val() || null,
+      observaciones_salida: form.find('textarea[name="observaciones_salida"]').val() || null,
+      trabajos: detallesAgregados,
+      productos: productosSeleccionados,
+      // incluir información de acción/ID si el formulario la tiene (útil para edición)
+      accion_form: form.find('[name="accion"]').val() || null,
+      id_mantenimientos: form.find('[name="id_mantenimientos"]').val() || null,
+    };
+
+    // Evitar doble envío visualmente
+    const $btnSubmit = form.find('button[type="submit"]');
+    $btnSubmit.prop("disabled", true);
+
+    $.ajax({
+      url: "../ajax/procesar_mantenimiento.php?accion=guardar_mantenimiento",
+      method: "POST",
+      data: JSON.stringify(datos),
+      contentType: "application/json",
+      dataType: "json",
+      success: function (response) {
+        $btnSubmit.prop("disabled", false);
+        modal.modal("hide");
+
+        const titulo = response.success || response.status === "success" ? "¡Éxito!" : "Error";
+        const tipo = response.success || response.status === "success" ? "success" : "error";
+        const mensaje = response.message || response.msg || "Respuesta desconocida del servidor";
+
+        Swal.fire(titulo, mensaje, tipo).then(() => {
+          if (response.success || response.status === "success") location.reload();
+        });
       },
-    },
-    "pageLength": 10,
-    "order": [[3, "desc"]],
-    "columnDefs": [
-      {
-        "targets": -1,
-        "orderable": false,
-        "searchable": false,
+      error: function (xhr, status, error) {
+        $btnSubmit.prop("disabled", false);
+        Swal.fire("Error", "Error en la solicitud. Revisa la consola para más detalles.", "error");
       },
-    ],
-    "responsive": true,
-    "autoWidth": false,
+    });
   });
 });

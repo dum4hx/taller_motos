@@ -171,6 +171,8 @@ $(function () {
       function (data) {
         const cont = $("#resultadosBusquedaClientes").empty().show();
         if (!data.length) {
+          console.log(data);
+
           return cont.html('<div class="list-group-item text-muted">No se encontraron clientes</div>');
         }
         data.forEach((cli) =>

@@ -128,147 +128,36 @@ switch ($accion) {
      * y un array con todos sus detalles para poder poblar el formulario.
      */
     case 'obtener_mantenimiento':
-        $id = intval($_GET['id'] ?? 0);
-
-        if ($id <= 0) {
-            echo json_encode(['error' => 'ID de mantenimiento inválido']);
-            break;
-        }
-
-        // CONSULTA 1: Datos principales del mantenimiento con joins necesarios
+        $id = $_GET['id'] ?? 0;
+        //  Hacemos JOINs para obtener todos los datos necesarios ---
         $stmt_main = $conexion->prepare("
-            SELECT 
-                m.id_mantenimientos,
-                m.id_placa,
-                m.fecha_realizo,
-                m.kilometraje,
-                m.total,
-                m.observaciones_entrada,
-                m.observaciones_salida,
-                c.nombre AS nombre_cliente,
-                ci.cilindraje
+            SELECT m.*, c.nombre as nombre_cliente, ci.cilindraje
             FROM mantenimientos m
-            INNER JOIN motos mo ON m.id_placa = mo.id_placa
-            INNER JOIN clientes c ON mo.id_documento_cli = c.id_documento_cli
-            INNER JOIN cilindraje ci ON mo.id_cilindraje = ci.id_cc
+            JOIN motos mo ON m.id_placa = mo.id_placa
+            JOIN clientes c ON mo.id_documento_cli = c.id_documento_cli
+            JOIN cilindraje ci ON mo.id_cilindraje = ci.id_cc
             WHERE m.id_mantenimientos = :id
-            LIMIT 1
         ");
         $stmt_main->execute([':id' => $id]);
         $mantenimiento = $stmt_main->fetch(PDO::FETCH_ASSOC);
 
-        if (!$mantenimiento) {
-            echo json_encode(['error' => 'Mantenimiento no encontrado']);
-            break;
-        }
-
-        // CONSULTA 2: Detalles (trabajos realizados)
-        $stmt_details = $conexion->prepare("
-            SELECT 
-                dm.id_detalle,
-                dm.cantidad,
-                dm.id_tipo_trabajo AS id_tipo,
-                dm.subtotal,
-                tt.detalle,
-                tt.precio_unitario
-            FROM detalle_mantenimientos dm
-            INNER JOIN tipo_trabajo tt ON dm.id_tipo_trabajo = tt.id_tipo
-            WHERE dm.id_mantenimiento = :id
-            ORDER BY dm.id_detalle ASC
-        ");
+        $stmt_details = $conexion->prepare("SELECT dm.cantidad, dm.id_tipo_trabajo as id_tipo, tt.detalle, tt.precio_unitario FROM detalle_mantenimientos dm JOIN tipo_trabajo tt ON dm.id_tipo_trabajo = tt.id_tipo WHERE dm.id_mantenimiento = :id");
         $stmt_details->execute([':id' => $id]);
         $detalles = $stmt_details->fetchAll(PDO::FETCH_ASSOC);
 
-        // CONSULTA 3: Productos (a través de venta_items relacionados con la venta del mantenimiento)
-        $productos = [];
-
-        $stmt_venta = $conexion->prepare("
-            SELECT v.id_venta
-            FROM ventas v
-            WHERE v.id_mantenimiento = :id
-            ORDER BY v.fecha_venta DESC
-            LIMIT 1
-        ");
-
-        $stmt_venta->execute([':id' => $id]);
-        $venta_row = $stmt_venta->fetch(PDO::FETCH_ASSOC);
-
-        if ($venta_row && !empty($venta_row['id_venta'])) {
-            $stmt_productos = $conexion->prepare("
-                SELECT 
-                    vi.id_item,
-                    vi.id_producto,
-                    vi.cantidad,
-                    vi.precio_unitario,
-                    vi.subtotal,
-                    p.nombre,
-                    p.ean13,
-                    p.precio_venta_cop,
-                    p.en_stock
-                FROM venta_items vi
-                INNER JOIN productos p ON vi.id_producto = p.id_producto
-                WHERE vi.id_venta = :id_venta
-                ORDER BY vi.id_item ASC
-            ");
-
-            $stmt_productos->execute([':id_venta' => $venta_row['id_venta']]);
-            $productos = $stmt_productos->fetchAll(PDO::FETCH_ASSOC);
-        }
-
-        echo json_encode([
-            'main' => $mantenimiento,
-            'details' => $detalles,
-            'productos' => $productos
-        ]);
+        echo json_encode(['main' => $mantenimiento, 'details' => $detalles]);
         break;
 
     /**
-     * --- Caso para Obtener SOLO los Productos (para modal Ver Detalles) ---
-     * Utilizado por el modal "Ver Detalles" para mostrar la lista de productos utilizados.
+     * --- Caso para Obtener SOLO los Detalles ---
+     * Utilizado por el modal "Ver Detalles" para mostrar la lista de trabajos realizados.
      */
-    case 'obtener_productos':
-        $id = intval($_GET['id'] ?? 0);
-
-        if ($id <= 0) {
-            echo json_encode(['error' => 'ID de mantenimiento inválido']);
-            break;
-        }
-
-        // Obtener la venta asociada al mantenimiento (la más reciente por si hay múltiples)
-        $stmt_venta = $conexion->prepare("
-            SELECT v.id_venta
-            FROM ventas v
-            WHERE v.id_mantenimiento = :id
-            ORDER BY v.fecha_venta DESC
-            LIMIT 1
-        ");
-        $stmt_venta->execute([':id' => $id]);
-        $venta_row = $stmt_venta->fetch(PDO::FETCH_ASSOC);
-
-        $productos = [];
-
-        if ($venta_row && !empty($venta_row['id_venta'])) {
-            $stmt = $conexion->prepare("
-                SELECT 
-                    vi.id_item,
-                    vi.id_producto,
-                    vi.cantidad,
-                    vi.precio_unitario,
-                    vi.subtotal,
-                    p.nombre,
-                    p.ean13,
-                    p.precio_venta_cop,
-                    p.en_stock
-                FROM venta_items vi
-                INNER JOIN productos p ON vi.id_producto = p.id_producto
-                WHERE vi.id_venta = :id_venta
-                ORDER BY vi.id_item ASC
-            ");
-            $stmt->execute([':id_venta' => $venta_row['id_venta']]);
-            $productos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        }
-
-        echo json_encode($productos);
+    case 'obtener_detalles':
+        $id = $_GET['id'] ?? 0;
+        $stmt = $conexion->prepare("SELECT dm.cantidad, dm.subtotal, tt.detalle FROM detalle_mantenimientos dm JOIN tipo_trabajo tt ON dm.id_tipo_trabajo = tt.id_tipo WHERE dm.id_mantenimiento = :id");
+        $stmt->execute([':id' => $id]);
+        $detalles = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        echo json_encode($detalles);
         break;
 
     /**

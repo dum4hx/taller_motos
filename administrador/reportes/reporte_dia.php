@@ -68,70 +68,69 @@ if ($formato === 'excel') {
     $spreadsheet = new Spreadsheet();
     $sheet = $spreadsheet->getActiveSheet();
     $sheet->setTitle('Mantenimientos');
-
+    
     $sheet->setCellValue('A1', $titulo_reporte)->mergeCells('A1:F1')->getStyle('A1')->getFont()->setBold(true)->setSize(16);
-
+    
     $row = 3;
     foreach ($mantenimientos_agrupados as $id => $data) {
         $info = $data['info'];
         // Fila principal del mantenimiento
-        $sheet->setCellValue('A' . $row, 'Mantenimiento ID: ' . $id)->mergeCells('A' . $row . ':F' . $row)->getStyle('A' . $row)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('4E73DF');
-        $sheet->getStyle('A' . $row)->getFont()->getColor()->setARGB('FFFFFF');
+        $sheet->setCellValue('A'.$row, 'Mantenimiento ID: ' . $id)->mergeCells('A'.$row.':F'.$row)->getStyle('A'.$row)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('4E73DF');
+        $sheet->getStyle('A'.$row)->getFont()->getColor()->setARGB('FFFFFF');
         $row++;
-
-        $sheet->setCellValue('A' . $row, 'Fecha:')->getStyle('A' . $row)->getFont()->setBold(true);
-        $sheet->setCellValue('B' . $row, date('d/m/Y H:i', strtotime($info['fecha_realizo'])));
-        $sheet->setCellValue('C' . $row, 'Placa:')->getStyle('C' . $row)->getFont()->setBold(true);
-        $sheet->setCellValue('D' . $row, $info['id_placa']);
-        $sheet->setCellValue('E' . $row, 'Cliente:')->getStyle('E' . $row)->getFont()->setBold(true);
-        $sheet->setCellValue('F' . $row, $info['nombre_cliente']);
+        
+        $sheet->setCellValue('A'.$row, 'Fecha:')->getStyle('A'.$row)->getFont()->setBold(true);
+        $sheet->setCellValue('B'.$row, date('d/m/Y H:i', strtotime($info['fecha_realizo'])));
+        $sheet->setCellValue('C'.$row, 'Placa:')->getStyle('C'.$row)->getFont()->setBold(true);
+        $sheet->setCellValue('D'.$row, $info['id_placa']);
+        $sheet->setCellValue('E'.$row, 'Cliente:')->getStyle('E'.$row)->getFont()->setBold(true);
+        $sheet->setCellValue('F'.$row, $info['nombre_cliente']);
         $row++;
 
         // Fila de detalles de trabajos
-        $sheet->setCellValue('B' . $row, 'Trabajo Realizado')->getStyle('B' . $row)->getFont()->setBold(true);
-        $sheet->setCellValue('C' . $row, 'Rango CC')->getStyle('C' . $row)->getFont()->setBold(true);
-        $sheet->setCellValue('D' . $row, 'Cantidad')->getStyle('D' . $row)->getFont()->setBold(true);
-        $sheet->setCellValue('E' . $row, 'Subtotal')->getStyle('E' . $row)->getFont()->setBold(true);
+        $sheet->setCellValue('B'.$row, 'Trabajo Realizado')->getStyle('B'.$row)->getFont()->setBold(true);
+        $sheet->setCellValue('C'.$row, 'Rango CC')->getStyle('C'.$row)->getFont()->setBold(true);
+        $sheet->setCellValue('D'.$row, 'Cantidad')->getStyle('D'.$row)->getFont()->setBold(true);
+        $sheet->setCellValue('E'.$row, 'Subtotal')->getStyle('E'.$row)->getFont()->setBold(true);
         $row++;
 
         foreach ($data['detalles'] as $detalle) {
-            $sheet->setCellValue('B' . $row, $detalle['detalle']);
-            $sheet->setCellValue('C' . $row, $detalle['cc_inicial'] . '-' . $detalle['cc_final'] . 'cc');
-            $sheet->setCellValue('D' . $row, $detalle['cantidad']);
-
+            $sheet->setCellValue('B'.$row, $detalle['detalle']);
+            $sheet->setCellValue('C'.$row, $detalle['cc_inicial'] . '-' . $detalle['cc_final'] . 'cc');
+            $sheet->setCellValue('D'.$row, $detalle['cantidad']);
+            
             // --- ¡CORRECCIÓN 1! ---
             // Primero, establecemos el valor en la celda
-            $sheet->setCellValue('E' . $row, $detalle['subtotal']);
+            $sheet->setCellValue('E'.$row, $detalle['subtotal']);
             // Después, aplicamos el formato de número a la celda
-            $sheet->getStyle('E' . $row)->getNumberFormat()->setFormatCode('"$"#,##0.00');
+            $sheet->getStyle('E'.$row)->getNumberFormat()->setFormatCode('"$"#,##0.00');
             $row++;
         }
 
         // Fila del Total
-        $sheet->setCellValue('D' . $row, 'Total Mantenimiento:')->getStyle('D' . $row)->getFont()->setBold(true);
-        $sheet->getStyle('D' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-
+        $sheet->setCellValue('D'.$row, 'Total Mantenimiento:')->getStyle('D'.$row)->getFont()->setBold(true);
+        $sheet->getStyle('D'.$row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        
         // --- ¡CORRECCIÓN 2! ---
         // Primero, establecemos el valor y ponemos la fuente en negrita
-        $sheet->setCellValue('E' . $row, $info['total'])->getStyle('E' . $row)->getFont()->setBold(true);
+        $sheet->setCellValue('E'.$row, $info['total'])->getStyle('E'.$row)->getFont()->setBold(true);
         // Después, en una línea separada, aplicamos el formato de número
-        $sheet->getStyle('E' . $row)->getNumberFormat()->setFormatCode('"$"#,##0.00');
+        $sheet->getStyle('E'.$row)->getNumberFormat()->setFormatCode('"$"#,##0.00');
         $row += 2; // Espacio entre mantenimientos
     }
 
-    foreach (range('A', 'F') as $columnID) {
-        $sheet->getColumnDimension($columnID)->setAutoSize(true);
-    }
+    foreach(range('A','F') as $columnID) { $sheet->getColumnDimension($columnID)->setAutoSize(true); }
 
     ob_end_clean();
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    header('Content-Disposition: attachment;filename="reporte_mantenimientos_' . $fecha_inicio . '_al_' . $fecha_fin . '.xlsx"');
+    header('Content-Disposition: attachment;filename="reporte_mantenimientos_'.$fecha_inicio.'_al_'.$fecha_fin.'.xlsx"');
     $writer = new Xlsx($spreadsheet);
     $writer->save('php://output');
     exit;
+
 } else { // ==========================================================
-    // GENERACIÓN DE REPORTE PDF
-    // ==========================================================
+         // GENERACIÓN DE REPORTE PDF
+         // ==========================================================
     $pdf = new FPDF('P', 'mm', 'A4');
     $pdf->AddPage();
     $pdf->SetFont('Arial', 'B', 14);
@@ -146,7 +145,7 @@ if ($formato === 'excel') {
         $pdf->SetTextColor(255, 255, 255);
         $pdf->SetFont('Arial', 'B', 12);
         $pdf->Cell(0, 8, 'Mantenimiento ID: ' . $id . ' | Placa: ' . $info['id_placa'] . ' | Cliente: ' . utf8_decode($info['nombre_cliente']), 1, 1, 'L', true);
-
+        
         $pdf->SetTextColor(0, 0, 0);
         $pdf->SetFont('Arial', '', 10);
         $pdf->Cell(0, 6, 'Fecha: ' . date('d/m/Y H:i', strtotime($info['fecha_realizo'])), 'LR', 1);
@@ -174,6 +173,7 @@ if ($formato === 'excel') {
     }
 
     ob_end_clean();
-    $pdf->Output('D', 'reporte_mantenimientos_' . $fecha_inicio . '_al_' . $fecha_fin . '.pdf');
+    $pdf->Output('D', 'reporte_mantenimientos_'.$fecha_inicio.'_al_'.$fecha_fin.'.pdf');
     exit;
 }
+?>
