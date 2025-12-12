@@ -1,11 +1,18 @@
+<<<<<<< HEAD
 <?php 
 include '../header.php'; 
+=======
+<?php
+// filepath: c:\xampp\htdocs\Taller_motos\administrador\taller\mantenimientos.php
+include '../header.php';
+>>>>>>> parent of 19cc732 (Revert "Entrega 1 proyecto taller_motos")
 $conexion = new mysqli('localhost', 'root', '', 'taller_motos');
 if ($conexion->connect_error) { die("Error de conexión: " . $conexion->connect_error); }
 
 // --- Obtener datos para los menús desplegables ---
 $motos_result = $conexion->query("SELECT mo.id_placa, cli.nombre FROM motos mo JOIN clientes cli ON mo.id_documento_cli = cli.id_documento_cli ORDER BY mo.id_placa ASC");
 $tipos_trabajo = $conexion->query("SELECT id_tipo, detalle, precio_unitario FROM tipo_trabajo ORDER BY detalle ASC")->fetch_all(MYSQLI_ASSOC);
+$productos = $conexion->query("SELECT id_producto, nombre, ean13, precio_venta_cop FROM productos WHERE id_estado != 3 ORDER BY nombre ASC")->fetch_all(MYSQLI_ASSOC);
 
 // --- filtrado ---
 $filtro_placa = $_GET['filtro_placa'] ?? '';
@@ -73,18 +80,28 @@ $resultado = $stmt->get_result();
                         <?php endwhile; ?>
                     </tbody>
                 </table>
-                <div class="text-center mt-4"><button type="button" class="btn btn-success" data-toggle="modal" data-target="#modalAgregarMantenimiento"><i class="fas fa-plus-circle"></i> Registrar Nuevo Mantenimiento</button></div>
+                <div class="text-center mt-4"><button type="button" class="btn btn-success" data-toggle="modal" data-target="#modalMantenimiento"><i class="fas fa-plus-circle"></i> Registrar Nuevo Mantenimiento</button></div>
             </div>
         </div>
     </div>
 </div>
 
 <!-- === MODALES === -->
+<<<<<<< HEAD
 <!-- Modal para Agregar Mantenimiento -->
  <div class="modal fade" id="modalMantenimiento" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-xl" role="document">
         <div class="modal-content">
             <div class="modal-header"><h5 class="modal-title" id="modalMantenimientoLabel"></h5><button type="button" class="close" data-dismiss="modal">×</button></div>
+=======
+<!-- Modal para Agregar/Editar Mantenimiento -->
+<div class="modal fade" id="modalMantenimiento" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalMantenimientoLabel">Nuevo Mantenimiento</h5><button type="button" class="close" data-dismiss="modal">×</button>
+            </div>
+>>>>>>> parent of 19cc732 (Revert "Entrega 1 proyecto taller_motos")
             <form id="formMantenimiento" autocomplete="off" novalidate>
                 <input type="hidden" name="id_mantenimientos" value="0">
                 <input type="hidden" name="accion" value="agregar">
@@ -94,11 +111,10 @@ $resultado = $stmt->get_result();
                             <h6>1. Datos Generales de la Moto</h6>
                             <div class="card p-3 mb-3">
                                 <div class="row">
-                                    <!-- ¡CAMBIO! De <select> a <input> para buscar motos -->
                                     <div class="col-md-5 form-group">
                                         <label>Buscar Placa o Dueño (mín. 2 letras)</label>
                                         <input type="text" class="form-control" id="inputBuscarMoto" placeholder="Escribe la placa o nombre..." required>
-                                        <input type="hidden" name="id_placa"> <!-- Campo para guardar la placa seleccionada -->
+                                        <input type="hidden" name="id_placa">
                                         <div id="resultadosBusquedaMoto" class="list-group mt-1 position-absolute w-100" style="z-index: 1051;"></div>
                                         <div class="invalid-feedback">Debe seleccionar una moto de la lista.</div>
                                     </div>
@@ -106,6 +122,7 @@ $resultado = $stmt->get_result();
                                     <div class="col-md-3 form-group"><label>Kilometraje</label><input type="number" class="form-control" name="kilometraje" placeholder="Ej: 25000" required><div class="invalid-feedback"></div></div>
                                 </div>
                             </div>
+
                             <h6>2. Trabajos Realizados</h6>
                             <div class="card p-3">
                                 <div class="row align-items-end">
@@ -119,13 +136,55 @@ $resultado = $stmt->get_result();
                                     <div class="col-md-2 form-group"><button type="button" class="btn btn-info btn-block" id="btnAnadirTrabajo" disabled>Añadir</button></div>
                                 </div>
                                 <table class="table table-sm mt-3">
+<<<<<<< HEAD
                                     <thead><tr><th>Trabajo</th><th>Cant.</th><th>P. Unitario</th><th>Subtotal</th><th></th></tr></thead>
                                     <tbody id="tablaDetallesAgregados">
                                         <!-- Filas de trabajos se añadirán aquí con JS -->
                                     </tbody>
                                 </table>
                             </div>
+=======
+                                    <thead>
+                                        <tr>
+                                            <th>Trabajo</th>
+                                            <th>Cant.</th>
+                                            <th>P. Unitario</th>
+                                            <th>Subtotal</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tablaDetallesAgregados"></tbody>
+                                </table>
+                            </div>
+
+                            <h6>3. Productos Utilizados</h6>
+                            <div class="card p-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-5 form-group">
+                                        <label>Buscar Producto (mín. 2 letras)</label>
+                                        <input type="text" class="form-control" id="inputBuscarProducto" placeholder="Ej: Aceite, Filtro, Pastillas...">
+                                        <div id="resultadosBusquedaProductos" class="list-group mt-1 position-absolute w-100" style="z-index: 1050;"></div>
+                                    </div>
+                                    <div class="col-md-3 form-group"><label>Cantidad</label><input type="number" class="form-control" id="inputCantidadProducto" value="1" min="1"></div>
+                                    <div class="col-md-4 form-group"><button type="button" class="btn btn-success btn-block" id="btnAnadirProducto" disabled><i class="fas fa-plus"></i> Agregar Producto</button></div>
+                                </div>
+                                <table class="table table-sm mt-3">
+                                    <thead>
+                                        <tr>
+                                            <th>Producto</th>
+                                            <th>EAN-13</th>
+                                            <th>Cant.</th>
+                                            <th>P. Unitario</th>
+                                            <th>Subtotal</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tablaProductosAgregados"></tbody>
+                                </table>
+                            </div>
+>>>>>>> parent of 19cc732 (Revert "Entrega 1 proyecto taller_motos")
                         </div>
+
                         <!-- Columna Derecha: Observaciones y Totales -->
                         <div class="col-lg-4">
                             <h6>3. Observaciones</h6>
@@ -135,7 +194,20 @@ $resultado = $stmt->get_result();
                             </div>
                             <h6>4. Resumen de Pago</h6>
                             <div class="card p-3 bg-light">
-                                <h3 class="text-right">Total: <span id="textoTotal">$ 0.00</span></h3>
+                                <div class="mb-2">
+                                    <small class="text-muted">Total Trabajos:</small>
+                                    <p class="mb-0">
+                                        <strong id="textoTotalTrabajos">$ 0.00</strong>
+                                    </p>
+                                </div>
+                                <div class="mb-2">
+                                    <small class="text-muted">Total Productos:</small>
+                                    <p class="mb-0">
+                                        <strong id="textoTotalProductos">$ 0.00</strong>
+                                    </p>
+                                </div>
+                                <hr>
+                                <h4 class="text-right">Total: <span id="textoTotal">$ 0.00</span></h4>
                                 <input type="hidden" name="total" value="0">
                             </div>
                         </div>
@@ -168,6 +240,19 @@ $resultado = $stmt->get_result();
                     <thead><tr><th>Detalle</th><th>Cant.</th><th>Subtotal</th></tr></thead>
                     <tbody id="detallesBody"></tbody>
                 </table>
+                <h6>Productos Utilizados:</h6>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>EAN-13</th>
+                            <th>Cant.</th>
+                            <th>P. Unitario</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productosDetallesBody"></tbody>
+                </table>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button></div>
         </div>
@@ -193,6 +278,7 @@ $resultado = $stmt->get_result();
     </div>
 </div>
 
+<<<<<<< HEAD
 
 <?php include '../scripts.php'; $stmt->close(); $conexion->close(); ?>
 <script>
@@ -293,5 +379,15 @@ $(document).ready(function() {
         "autoWidth": false // Deshabilitamos el ajuste automático de ancho global
     });
 });
+=======
+<?php include '../scripts.php'; ?>
+<script>
+    // Datos disponibles para búsqueda
+    const productosData = <?php echo json_encode($productos); ?>;
+    const tiposTrabajoData = <?php echo json_encode($tipos_trabajo); ?>;
+>>>>>>> parent of 19cc732 (Revert "Entrega 1 proyecto taller_motos")
 </script>
 <script src="../js/mantenimientos.js"></script>
+
+<?php $stmt->close();
+$conexion->close(); ?>

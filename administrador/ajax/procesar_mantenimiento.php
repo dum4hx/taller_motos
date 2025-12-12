@@ -52,7 +52,7 @@ switch ($accion) {
             }
 
             if ($accion === 'agregar') {
-                 // Si es un nuevo registro, se prepara un INSERT en la tabla principal 'mantenimientos'.
+                // Si es un nuevo registro, se prepara un INSERT en la tabla principal 'mantenimientos'.
                 $stmt = $conexion->prepare("INSERT INTO mantenimientos (fecha_realizo, kilometraje, total, observaciones_entrada, observaciones_salida, id_placa) VALUES (:fecha, :km, :total, :obs_in, :obs_out, :placa)");
                 $stmt->execute([
                     ':fecha' => $_POST['fecha_realizo'],
@@ -64,7 +64,7 @@ switch ($accion) {
                 ]);
                 // Se recupera el ID auto-generado del mantenimiento que acabamos de crear.
                 $id_mantenimiento = $conexion->lastInsertId();
-            } else {// Si la acción es 'actualizar'
+            } else { // Si la acción es 'actualizar'
                 // Se prepara un UPDATE en la tabla principal.
                 $id_mantenimiento = intval($_POST['id_mantenimientos']);
                 $stmt = $conexion->prepare("UPDATE mantenimientos SET fecha_realizo=:fecha, kilometraje=:km, total=:total, observaciones_entrada=:obs_in, observaciones_salida=:obs_out, id_placa=:placa WHERE id_mantenimientos=:id");
@@ -84,7 +84,7 @@ switch ($accion) {
                 $stmt_delete->execute([':id' => $id_mantenimiento]);
             }
 
-             // Si el ID es 0, significa que la operación anterior falló. Lanzamos una excepción para activar el rollback.
+            // Si el ID es 0, significa que la operación anterior falló. Lanzamos una excepción para activar el rollback.
             if ($id_mantenimiento == 0) throw new Exception('No se pudo procesar el registro de mantenimiento.');
 
 
@@ -105,61 +105,171 @@ switch ($accion) {
             $conexion->commit();
             $message = $accion === 'agregar' ? 'registrado' : 'actualizado';
             echo json_encode(['status' => 'success', 'message' => "Mantenimiento $message con éxito."]);
-
         } catch (Exception $e) {
             // Si cualquier consulta dentro del bloque 'try' falla, se revierte toda la transacción.
             // Ningún cambio se guardará en la base de datos. 
-            $conexion->rollBack(); 
-             // Se devuelve un mensaje de error claro al frontend.
-            echo json_encode(['status' => 'error', 'message' => 'Error al procesar: ' . $e->getMessage()]); 
+            $conexion->rollBack();
+            // Se devuelve un mensaje de error claro al frontend.
+            echo json_encode(['status' => 'error', 'message' => 'Error al procesar: ' . $e->getMessage()]);
         }
         break;
 
-         /**
+    /**
      * --- Caso para Obtener un Mantenimiento Completo ---
      * Utilizado al abrir el modal de "Editar". Devuelve los datos principales del mantenimiento
      * y un array con todos sus detalles para poder poblar el formulario.
      */
     case 'obtener_mantenimiento':
-        $id = $_GET['id'] ?? 0;
-        //  Hacemos JOINs para obtener todos los datos necesarios ---
+        $id = intval($_GET['id'] ?? 0);
+
+        if ($id <= 0) {
+            echo json_encode(['error' => 'ID de mantenimiento inválido']);
+            break;
+        }
+
+        // CONSULTA 1: Datos principales del mantenimiento con joins necesarios
         $stmt_main = $conexion->prepare("
-            SELECT m.*, c.nombre as nombre_cliente, ci.cilindraje
+            SELECT 
+                m.id_mantenimientos,
+                m.id_placa,
+                m.fecha_realizo,
+                m.kilometraje,
+                m.total,
+                m.observaciones_entrada,
+                m.observaciones_salida,
+                c.nombre AS nombre_cliente,
+                ci.cilindraje
             FROM mantenimientos m
-            JOIN motos mo ON m.id_placa = mo.id_placa
-            JOIN clientes c ON mo.id_documento_cli = c.id_documento_cli
-            JOIN cilindraje ci ON mo.id_cilindraje = ci.id_cc
+            INNER JOIN motos mo ON m.id_placa = mo.id_placa
+            INNER JOIN clientes c ON mo.id_documento_cli = c.id_documento_cli
+            INNER JOIN cilindraje ci ON mo.id_cilindraje = ci.id_cc
             WHERE m.id_mantenimientos = :id
+            LIMIT 1
         ");
         $stmt_main->execute([':id' => $id]);
         $mantenimiento = $stmt_main->fetch(PDO::FETCH_ASSOC);
-        
-        $stmt_details = $conexion->prepare("SELECT dm.cantidad, dm.id_tipo_trabajo as id_tipo, tt.detalle, tt.precio_unitario FROM detalle_mantenimientos dm JOIN tipo_trabajo tt ON dm.id_tipo_trabajo = tt.id_tipo WHERE dm.id_mantenimiento = :id");
+
+        if (!$mantenimiento) {
+            echo json_encode(['error' => 'Mantenimiento no encontrado']);
+            break;
+        }
+
+        // CONSULTA 2: Detalles (trabajos realizados)
+        $stmt_details = $conexion->prepare("
+            SELECT 
+                dm.id_detalle,
+                dm.cantidad,
+                dm.id_tipo_trabajo AS id_tipo,
+                dm.subtotal,
+                tt.detalle,
+                tt.precio_unitario
+            FROM detalle_mantenimientos dm
+            INNER JOIN tipo_trabajo tt ON dm.id_tipo_trabajo = tt.id_tipo
+            WHERE dm.id_mantenimiento = :id
+            ORDER BY dm.id_detalle ASC
+        ");
         $stmt_details->execute([':id' => $id]);
         $detalles = $stmt_details->fetchAll(PDO::FETCH_ASSOC);
 
-        echo json_encode(['main' => $mantenimiento, 'details' => $detalles]);
-        break;
-        
-         /**
-         * --- Caso para Obtener SOLO los Detalles ---
-         * Utilizado por el modal "Ver Detalles" para mostrar la lista de trabajos realizados.
-         */
-    case 'obtener_detalles':
-        $id = $_GET['id'] ?? 0;
-        $stmt = $conexion->prepare("SELECT dm.cantidad, dm.subtotal, tt.detalle FROM detalle_mantenimientos dm JOIN tipo_trabajo tt ON dm.id_tipo_trabajo = tt.id_tipo WHERE dm.id_mantenimiento = :id");
-        $stmt->execute([':id' => $id]);
-        $detalles = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        echo json_encode($detalles);
+        // CONSULTA 3: Productos (a través de venta_items relacionados con la venta del mantenimiento)
+        $productos = [];
+
+        $stmt_venta = $conexion->prepare("
+            SELECT v.id_venta
+            FROM ventas v
+            WHERE v.id_mantenimiento = :id
+            ORDER BY v.fecha_venta DESC
+            LIMIT 1
+        ");
+
+        $stmt_venta->execute([':id' => $id]);
+        $venta_row = $stmt_venta->fetch(PDO::FETCH_ASSOC);
+
+        if ($venta_row && !empty($venta_row['id_venta'])) {
+            $stmt_productos = $conexion->prepare("
+                SELECT 
+                    vi.id_item,
+                    vi.id_producto,
+                    vi.cantidad,
+                    vi.precio_unitario,
+                    vi.subtotal,
+                    p.nombre,
+                    p.ean13,
+                    p.precio_venta_cop,
+                    p.en_stock
+                FROM venta_items vi
+                INNER JOIN productos p ON vi.id_producto = p.id_producto
+                WHERE vi.id_venta = :id_venta
+                ORDER BY vi.id_item ASC
+            ");
+
+            $stmt_productos->execute([':id_venta' => $venta_row['id_venta']]);
+            $productos = $stmt_productos->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        echo json_encode([
+            'main' => $mantenimiento,
+            'details' => $detalles,
+            'productos' => $productos
+        ]);
         break;
 
-        /**
-         * --- Caso para el Buscador Dinámico de Motos ---
-         * Busca en la tabla 'motos' por placa o por nombre de cliente.
-         * Utiliza JOINs para devolver también el nombre del cliente y el cilindraje de la moto,
-         * datos necesarios para el frontend.
-         */
-   case 'buscar_motos':
+    /**
+     * --- Caso para Obtener SOLO los Productos (para modal Ver Detalles) ---
+     * Utilizado por el modal "Ver Detalles" para mostrar la lista de productos utilizados.
+     */
+    case 'obtener_productos':
+        $id = intval($_GET['id'] ?? 0);
+
+        if ($id <= 0) {
+            echo json_encode(['error' => 'ID de mantenimiento inválido']);
+            break;
+        }
+
+        // Obtener la venta asociada al mantenimiento (la más reciente por si hay múltiples)
+        $stmt_venta = $conexion->prepare("
+            SELECT v.id_venta
+            FROM ventas v
+            WHERE v.id_mantenimiento = :id
+            ORDER BY v.fecha_venta DESC
+            LIMIT 1
+        ");
+        $stmt_venta->execute([':id' => $id]);
+        $venta_row = $stmt_venta->fetch(PDO::FETCH_ASSOC);
+
+        $productos = [];
+
+        if ($venta_row && !empty($venta_row['id_venta'])) {
+            $stmt = $conexion->prepare("
+                SELECT 
+                    vi.id_item,
+                    vi.id_producto,
+                    vi.cantidad,
+                    vi.precio_unitario,
+                    vi.subtotal,
+                    p.nombre,
+                    p.ean13,
+                    p.precio_venta_cop,
+                    p.en_stock
+                FROM venta_items vi
+                INNER JOIN productos p ON vi.id_producto = p.id_producto
+                WHERE vi.id_venta = :id_venta
+                ORDER BY vi.id_item ASC
+            ");
+            $stmt->execute([':id_venta' => $venta_row['id_venta']]);
+            $productos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        echo json_encode($productos);
+        break;
+
+    /**
+     * --- Caso para el Buscador Dinámico de Motos ---
+     * Busca en la tabla 'motos' por placa o por nombre de cliente.
+     * Utiliza JOINs para devolver también el nombre del cliente y el cilindraje de la moto,
+     * datos necesarios para el frontend.
+     */
+    case 'buscar_motos':
         $term = $_GET['term'] ?? '';
         $stmt = $conexion->prepare("
             SELECT mo.id_placa, cli.nombre, ci.cilindraje 
@@ -174,7 +284,7 @@ switch ($accion) {
         echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
         break;
 
-   /**
+    /**
      * --- Caso para el Buscador Dinámico de Trabajos (con filtro de CC) ---
      * Busca en 'tipo_trabajo' por el nombre del trabajo ('detalle').
      * Si el frontend envía el cilindraje de la moto seleccionada, la consulta
@@ -184,12 +294,12 @@ switch ($accion) {
     case 'buscar_trabajos':
         $term = $_GET['term'] ?? '';
         $cilindraje_moto = intval($_GET['cilindraje'] ?? 0); // Recibimos el CC de la moto
-        
+
         $sql = "SELECT id_tipo, detalle, cc_inicial, cc_final, precio_unitario 
                 FROM tipo_trabajo 
                 WHERE detalle LIKE :term";
         $params = [':term' => "%" . $term . "%"];
-        
+
         // Si se proporcionó un cilindraje, añadimos el filtro
         if ($cilindraje_moto > 0) {
             $sql .= " AND :cilindraje_moto BETWEEN cc_inicial AND cc_final";
@@ -198,16 +308,16 @@ switch ($accion) {
         $sql .= " LIMIT 10";
 
         $stmt = $conexion->prepare($sql);
-        $stmt->execute($params); 
+        $stmt->execute($params);
         echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
         break;
 
 
-         /**
-         * --- Caso para Eliminar un Mantenimiento y sus Detalles ---
-         * Utiliza una transacción para asegurar que se borren los registros de ambas tablas
-         * ('mantenimientos' y 'detalle_mantenimientos') de forma atómica.
-         */
+    /**
+     * --- Caso para Eliminar un Mantenimiento y sus Detalles ---
+     * Utiliza una transacción para asegurar que se borren los registros de ambas tablas
+     * ('mantenimientos' y 'detalle_mantenimientos') de forma atómica.
+     */
     case 'eliminar':
         $conexion->beginTransaction();
         try {
@@ -231,9 +341,8 @@ switch ($accion) {
             echo json_encode(['status' => 'error', 'message' => 'Error al eliminar: ' . $e->getMessage()]);
         }
         break;
-    
+
     default:
         echo json_encode(['status' => 'error', 'message' => 'Acción no válida.']);
         break;
 }
-?>
